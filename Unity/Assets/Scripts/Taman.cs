@@ -11,11 +11,12 @@ using UnityEngine.Rendering;
 // sama dengan Web/garden.js. Semua koordinat memakai kaidah tangan kanan Three.js.
 public sealed class Taman {
 #pragma warning disable 649
-    [Serializable] class Head {public Part[] parts;}
+    [Serializable] class Move {public float[] P,M;}
+    [Serializable] class Head {public Part[] parts;public Move move;public float gate,turn;}
     [Serializable] class Copies {public int n,o;}
-    [Serializable] class Part {public string g,m;public int n,i,p,nr,c,u,ix;public float k;public float[] lo;public Copies inst;}
+    [Serializable] class Part {public string g,m,d,w;public int n,i,p,nr,c,u,ix,l;public float k;public float[] lo;public Copies inst;}
 #pragma warning restore 649
-    sealed class Item {public Mesh mesh;public Material material;public int pass;public string group;public bool casts;public List<Matrix4x4[]> copies;}
+    sealed class Item {public Mesh mesh;public Material material;public int pass;public string group,only,grave;public int layout,count;public bool casts;public List<Matrix4x4[]> copies;}
     sealed class Sky {public Texture2D map;public Vector4[] sh;public Vector3[] grid;public Vector3 bottom;}
     const int Depth=0,Stone=1,Plain=2,Plant=3,Back=4;
     const float Amb=.82f;
@@ -23,6 +24,8 @@ public sealed class Taman {
     readonly bool low;
     readonly int frames;
     readonly Func<string,Action<byte[]>,IEnumerator> fetch;
+    readonly Dictionary<string,Texture2D> grounds=new Dictionary<string,Texture2D>();
+    Head head;
     readonly List<Item> items=new List<Item>();
     readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
     readonly Dictionary<string,Sky> skies=new Dictionary<string,Sky>();
@@ -32,10 +35,11 @@ public sealed class Taman {
     readonly Mesh cube;
     RenderTexture shadow,move,still,last,sum,merged;
     readonly RenderTexture[] glow=new RenderTexture[5],lift=new RenderTexture[5];
-    Sky sky;Texture2D strip;Vector3 sunDir,sunColor;
+    Sky sky;Texture2D strip;Vector2 spin=new Vector2(1,0);Vector3 sunDir,sunColor;
     int width,height,n;
     float quality=1,slow,before,settle;
-    public int triangles;
+    public int layout;      // 0 pintu di samping, 1 pintu di tengah
+    public bool above;      // tampilan dari atas menyembunyikan tajuk pohon
     public bool Ready=>sky!=null;
     public bool bloom=true,gate;
     public int design;
@@ -71,19 +75,19 @@ public sealed class Taman {
     }
     static readonly Dictionary<string,(string file,float tile,float bump)> stones=new Dictionary<string,(string,float,float)>{
         {"Granite",("granite",.45f,.5f)},{"Basalt",("basalt",.45f,.25f)},{"Ivory",("ivory",.6f,.6f)},{"Concrete",("concrete",1.1f,.9f)},
-        {"Paver",("paver",.62f,1)},{"Soil",("soil",.55f,1.5f)},{"Wood",("wood",.8f,.8f)},{"Lawn",("turf",1.15f,1)}};
+        {"Paver",("paver",.62f,1)},{"Soil",("soil",.55f,1.5f)},{"Wood",("wood",.8f,.8f)},{"Lawn",("turf",1.15f,1)},{"Gravel",("gravel",.4f,1.2f)},{"Bark",("bark",.6f,1.3f)}};
     static readonly Dictionary<string,(Vector3 color,float rough,float metal)> plains=new Dictionary<string,(Vector3,float,float)>{
         {"White",(new Vector3(.90f,.89f,.84f),.5f,0)},{"Gold",(new Vector3(.95f,.66f,.27f),.34f,.55f)},{"Iron",(new Vector3(.016f,.019f,.019f),.38f,.35f)}};
     // Semua berkas yang selalu dibutuhkan, untuk diunduh serentak.
     public static IEnumerable<string> Files{get{
-        yield return "Taman.bin";yield return "tex/leaf_c.jpg";yield return "tex/ground.jpg";
+        yield return "Taman.bin";yield return "tex/leaf_c.jpg";yield return "tex/ground_1.jpg";
         foreach(var s in stones.Values){yield return "tex/"+s.file+"_c.jpg";yield return "tex/"+s.file+"_n.jpg";}}}
     static int PassOf(string m)=>stones.ContainsKey(m)?Stone:plains.ContainsKey(m)?Plain:Plant;
     Material Make(string m,List<IEnumerator> jobs){
         if(materials.TryGetValue(m,out var r))return r;
         r=materials[m]=new Material(source){name=m,enableInstancing=true};
         if(stones.TryGetValue(m,out var s)){
-            r.SetFloat("_Tile",1/s.tile);r.SetFloat("_Bump",s.bump);r.SetFloat("_Lawn",m=="Lawn"?1:0);r.SetFloat("_Damp",m=="Concrete"||m=="Paver"?1:0);
+            r.SetFloat("_Tile",1/s.tile);r.SetFloat("_Bump",s.bump);r.SetFloat("_Lawn",m=="Lawn"?1:0);r.SetFloat("_Floor",m=="Lawn"||m=="Gravel"?1:0);r.SetFloat("_Damp",m=="Concrete"||m=="Paver"?1:0);
             var x=r;jobs.Add(Picture(s.file+"_c",true,true,true,t=>x.SetTexture("_C",t)));jobs.Add(Picture(s.file+"_n",false,true,true,t=>x.SetTexture("_N",t)));
         }else if(plains.TryGetValue(m,out var p)){
             r.SetVector("_Base",p.color);r.SetFloat("_Rough",p.rough);r.SetFloat("_Metal",p.metal);
@@ -98,9 +102,13 @@ public sealed class Taman {
     public IEnumerator Load(){
         byte[] b=null;yield return fetch("Taman.bin",x=>b=x);b=Unzip(b);
         if(Encoding.ASCII.GetString(b,0,4)!="TMN1")throw new InvalidDataException("Taman.bin");
-        int len=BitConverter.ToInt32(b,4),at=8+len;var head=JsonUtility.FromJson<Head>(Encoding.UTF8.GetString(b,8,len));
+        int len=BitConverter.ToInt32(b,4),at=8+len;head=JsonUtility.FromJson<Head>(Encoding.UTF8.GetString(b,8,len));
         var jobs=new List<IEnumerator>();
+        var shapes=new Dictionary<string,Mesh>();
         foreach(var e in head.parts){
+            // Beberapa bagian memakai data yang sama dengan skala atau susunan berbeda.
+            string id=e.p+" "+e.k+" "+e.lo[0]+" "+e.lo[1]+" "+e.lo[2];
+            if(!shapes.TryGetValue(id,out var mesh)){
             var pos=new Vector3[e.n];var nor=new Vector3[e.n];var tint=new Color32[e.n];var uv=new Vector2[e.n];float k=e.k/65535;
             for(int j=0;j<e.n;j++){
                 int p=at+e.p+j*6,q=at+e.nr+j*3,c=at+e.c+j*4;
@@ -111,11 +119,11 @@ public sealed class Taman {
             var ids=new int[e.i];bool wide=e.n>65535;
             // Unity menganggap urutan searah jarum jam sebagai sisi depan.
             for(int j=0;j<e.i;j++){int w=j%3==1?j+1:j%3==2?j-1:j;ids[w]=wide?(int)BitConverter.ToUInt32(b,at+e.ix+j*4):BitConverter.ToUInt16(b,at+e.ix+j*2);}
-            var mesh=new Mesh{name=e.g+" "+e.m,indexFormat=wide?IndexFormat.UInt32:IndexFormat.UInt16};
-            mesh.vertices=pos;mesh.normals=nor;mesh.colors32=tint;mesh.uv=uv;mesh.triangles=ids;mesh.UploadMeshData(true);
-            bool lawn=e.g=="Rumput";var item=new Item{mesh=mesh,material=Make(e.m,jobs),pass=PassOf(e.m),group=e.g,casts=!lawn&&e.m!="Lawn"};int count=1;
+            mesh=shapes[id]=new Mesh{name=e.g+" "+e.m,indexFormat=wide?IndexFormat.UInt32:IndexFormat.UInt16};
+            mesh.vertices=pos;mesh.normals=nor;mesh.colors32=tint;mesh.uv=uv;mesh.triangles=ids;mesh.UploadMeshData(true);}
+            bool lawn=e.g=="Rumput",stones=e.g=="Kerikil";var item=new Item{mesh=mesh,material=Make(e.m,jobs),pass=PassOf(e.m),group=e.g,only=e.d,grave=e.w,layout=e.l,casts=!lawn&&!stones&&e.m!="Lawn"&&e.m!="Gravel"&&e.g!="Ukiran"};int count=1;
             if(e.inst!=null&&e.inst.n>0){
-                count=e.inst.n;if(lawn&&low)count/=2;item.copies=new List<Matrix4x4[]>();
+                count=e.inst.n;if((lawn||stones)&&low)count=Mathf.Max(1,count/2);item.copies=new List<Matrix4x4[]>();
                 for(int from=0;from<count;from+=500){
                     var list=new Matrix4x4[Mathf.Min(500,count-from)];
                     for(int j=0;j<list.Length;j++){
@@ -126,11 +134,9 @@ public sealed class Taman {
                     item.copies.Add(list);
                 }
             }
-            triangles+=e.i/3*count;items.Add(item);
+            item.count=e.i/3*count;items.Add(item);
         }
-        Texture2D ground=null;jobs.Add(Picture("ground",false,false,true,t=>ground=t));
         foreach(var j in jobs)yield return j;
-        Shader.SetGlobalTexture("_Ao",ground);
     }
     // Putaran sumbu Y kaidah tangan kanan, lalu geser.
     static Matrix4x4 Turn(Vector3 p,float a){
@@ -157,13 +163,15 @@ public sealed class Taman {
     // Memuat langit dan panorama untuk satu suasana, lalu memakainya.
     string want="";
     public IEnumerator Mood(bool mountain,bool evening){
-        string key=evening?"evening":"day",place=(mountain?"mountain_":"garden_")+key;
-        if(place==want)yield break;want=place;
+        string key=evening?"evening":"day",place=(mountain?"mountain_":"garden_")+key,floor=(layout+1)+(design==3?"d":""),id=place+floor;
+        n=0;if(id==want)yield break;want=id;
         if(!skies.ContainsKey(key)){byte[] b=null;yield return fetch("tex/env_"+key+".bin",x=>b=x);skies[key]=Decode(Unzip(b));}
         if(!strips.ContainsKey(place)){Texture2D s=null;yield return Picture(place+(low?"_s":""),true,true,false,t=>s=t);strips[place]=s;}
-        if(place!=want)yield break;
+        if(!grounds.ContainsKey(floor)){Texture2D s=null;yield return Picture("ground_"+floor,false,false,true,t=>s=t);grounds[floor]=s;}
+        if(id!=want)yield break;
+        Shader.SetGlobalTexture("_Ao",grounds[floor]);float a=layout==1?head.turn:0,c=Mathf.Cos(a),q=Mathf.Sin(a);spin=new Vector2(c,q);
         sky=skies[key];strip=strips[place];
-        sunDir=new Vector3(4,evening?1.75f:7,-2).normalized;sunColor=evening?new Vector3(1,.66f,.36f)*3.3f:new Vector3(1,.955f,.87f)*4;n=0;
+        sunDir=new Vector3(4*c+2*q,evening?1.75f:7,4*q-2*c).normalized;sunColor=evening?new Vector3(1,.66f,.36f)*3.3f:new Vector3(1,.955f,.87f)*4;n=0;
     }
 
     // ---------------------------------------------------------------- gambar
@@ -184,12 +192,20 @@ public sealed class Taman {
         Vector3 z=(e-t).normalized,x=Vector3.Cross(Vector3.up,z).normalized,y=Vector3.Cross(z,x);var m=Matrix4x4.identity;
         m.SetRow(0,new Vector4(x.x,x.y,x.z,-Vector3.Dot(x,e)));m.SetRow(1,new Vector4(y.x,y.y,y.z,-Vector3.Dot(y,e)));m.SetRow(2,new Vector4(z.x,z.y,z.z,-Vector3.Dot(z,e)));return m;}
     public Matrix4x4 Projection(float aspect)=>Matrix4x4.Perspective(fov,aspect,.05f,460);
+    bool Shown(Item e)=>(e.layout==0||e.layout==layout+1)&&(string.IsNullOrEmpty(e.only)||e.only.IndexOf("ABCD"[design])>=0)&&!(above&&(e.group=="Pohon"||e.group=="Ranting"||e.group=="Daun"));
+    // Denah 2 memindahkan tiap makam secara utuh dan menggeser pintu ke tengah, sama dengan arrange() di Web/model.js.
+    Matrix4x4 Place(Item e){
+        if(e.group=="Gate")return Matrix4x4.Translate(new Vector3(layout==1?-head.gate:0,0,0))*(gate?Turn(pivot,-Mathf.PI/2)*Matrix4x4.Translate(-pivot):Matrix4x4.identity);
+        if(layout==0||string.IsNullOrEmpty(e.grave))return Matrix4x4.identity;
+        var m=e.grave=="P"?head.move.P:head.move.M;return Turn(new Vector3(m[0]-m[3],0,m[1]+m[2]),-Mathf.PI/2);
+    }
+    public int Count(){int t=0;foreach(var e in items)if(Shown(e))t+=e.count;return t;}
     void Draw(bool depth){
         foreach(var e in items){
-            if(e.group.Length==1&&e.group[0]!="ABC"[design]||depth&&!e.casts)continue;
+            if(depth&&!e.casts||!Shown(e))continue;
             int pass=depth?Depth:e.pass;
             if(e.copies!=null)foreach(var c in e.copies)cb.DrawMeshInstanced(e.mesh,0,e.material,pass,c,c.Length);
-            else cb.DrawMesh(e.mesh,e.group=="Gate"&&gate?Turn(pivot,-Mathf.PI/2)*Matrix4x4.Translate(-pivot):Matrix4x4.identity,e.material,0,pass);
+            else cb.DrawMesh(e.mesh,Place(e),e.material,0,pass);
         }
     }
     // Satu gambar dengan satu sumber cahaya berbayang.
@@ -200,7 +216,7 @@ public sealed class Taman {
         var p=sp;if(SystemInfo.usesReversedZBuffer)p.SetRow(2,-p.GetRow(2));
         cb.SetGlobalMatrix("_ToShadow",Matrix4x4.Translate(Vector3.one*.5f)*Matrix4x4.Scale(Vector3.one*.5f)*p*sv);
         cb.SetGlobalTexture("_Shadow",shadow);cb.SetGlobalVector("_ShadowSize",new Vector4(1f/shadow.width,.012f,.0126f,dome?.6f:1.2f));
-        cb.SetGlobalVector("_Eye",eye);cb.SetGlobalVector("_LightDir",dir);cb.SetGlobalVector("_LightColor",color);cb.SetGlobalVector("_Ground",sky.bottom*Amb);
+        cb.SetGlobalVector("_Eye",eye);cb.SetGlobalVector("_Spin",spin);cb.SetGlobalVector("_LightDir",dir);cb.SetGlobalVector("_LightColor",color);cb.SetGlobalVector("_Ground",sky.bottom*Amb);
         cb.SetGlobalFloat("_Ambient",ambient);cb.SetGlobalFloat("_Amb",Amb);cb.SetGlobalFloat("_Dome",dome?1:0);
         cb.SetGlobalVectorArray("_SH",sky.sh);cb.SetGlobalTexture("_SkyEnv",sky.map);cb.SetGlobalTexture("_Strip",strip);
         var proj=Projection((float)width/height);proj.m02+=2*jitter.x/width;proj.m12+=2*jitter.y/height;
@@ -217,7 +233,7 @@ public sealed class Taman {
         var jitter=new Vector2(Halton(i+1,2)-.5f,Halton(i+1,3)-.5f);
         Pass(still,(sunDir+side*(Mathf.Cos(a)*r)+up*(Mathf.Sin(a)*r)).normalized,sunColor*2,0,false,jitter);Blend(2*i+1);
         int j=(i*(low?11:31))%frames;float y=.05f+.95f*(j+.5f)/frames,b=j*2.3999632f,q=Mathf.Sqrt(1-y*y);var d=new Vector3(Mathf.Cos(b)*q,y,Mathf.Sin(b)*q);
-        int gx=Mathf.FloorToInt((Mathf.Atan2(d.z,d.x)/6.2831853f+.5f)*32)&31,gy=Mathf.Min(15,Mathf.FloorToInt((Mathf.Asin(y)/Mathf.PI+.5f)*16));
+        int gx=Mathf.FloorToInt((Mathf.Atan2(spin.x*d.z-spin.y*d.x,spin.x*d.x+spin.y*d.z)/6.2831853f+.5f)*32)&31,gy=Mathf.Min(15,Mathf.FloorToInt((Mathf.Asin(y)/Mathf.PI+.5f)*16));
         Pass(still,d,sky.grid[gy*32+gx]*(6.2832f*.95f*Amb*2),0,true,jitter);Blend(2*i+2);n++;
     }
     void Blend(int m){

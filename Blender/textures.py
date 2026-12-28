@@ -143,7 +143,20 @@ def leaf():
     col=mix(col,flat((1.,1.,.62)),mid*.42);col=mix(col,flat((.95,1.,.70)),side*.18)
     h=-1.3*mid-.7*side+.25*np.cos(2*np.pi*d)
     save('leaf',col,h*2,.46+.10*mid+.04*cell,.8,size=512);(out/'leaf_n.jpg').unlink()
+def gravel():
+    # Kerikil andesit gelap, butir 8-18 mm. Satu petak = 40 cm.
+    f1,f2,a=voronoi(30,.10);g1,g2,b=voronoi(46,.10)
+    big=step(.02,.20,f2-f1);dome=np.sqrt(np.clip(1-(f1/.75)**2,0,1))*big
+    tone=.55+.75*a+.05*spec(1.6,20,400)
+    col=mix(flat((.105,.112,.118)),flat((.235,.232,.222)),step(.35,1.,a))*(tone*(.22+.78*dome))[...,None]
+    save('gravel',col,dome*7,.80-.10*a,.55,(.118,.120,.122))
+def bark():
+    # Kulit pohon: retakan memanjang sejajar v. Satu petak = 60 cm.
+    r=spec(1.7,8,200,1,5.5);crack=step(.15,1.25,r);f=spec(1.2,20,512,1,2.2);b=spec(2.8,1,20)
+    col=mix(flat((.215,.170,.125)),flat((.052,.038,.028)),np.clip(crack*.85+.12*f,0,1))*(1+.10*b+.07*f)[...,None]
+    col=mix(col,flat((.20,.215,.165)),step(.7,2.2,b)*.35)
+    save('bark',col,-4.5*crack+.6*f,.88+.05*crack,.35,(.128,.103,.080),512)
 if __name__=='__main__':
-    for f in (granite,basalt,ivory,concrete,paver,soil,turf,wood,leaf):
+    for f in (granite,basalt,ivory,concrete,paver,soil,turf,wood,leaf,gravel,bark):
         if len(sys.argv)<2 or f.__name__ in sys.argv[1:]:
             rng=np.random.default_rng(1928+len(f.__name__));f();print(f.__name__,flush=True)

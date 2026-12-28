@@ -1,24 +1,40 @@
 import * as T from 'three'
 export function plan(c,W,H,S,k,ox,oy){
- let g=c.getContext('2d');g.fillStyle='#f3f6ef';g.fillRect(0,0,W,H)
- let u=Math.min((W-88)/4.9,(H-(W<780?265:195))/5.8)*k;u=Math.max(25,u)
- g.save();g.translate(W/2+ox,H/2-(W<780?44:10)+oy);g.scale(u,u)
- const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},txt=(s,x,y,col='#183c30')=>{g.fillStyle=col;g.font='500 '+Math.max(12/u,.13)+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,col==="white"?1.85:100)}
- function dim(x,y,n,t,r=0){g.save();g.translate(x,y);g.rotate(r);rect(-n/2,0,n,.01,'#416656');for(let a of [-1,1])rect(n/2*a,-.06,.01,.12,'#416656');txt(t,0,-.16);g.restore()}
- rect(-2,-2.5,4,5,'#a8bf89')
+ const g=c.getContext('2d'),low=W<780;g.fillStyle='#f1f2ee';g.fillRect(0,0,W,H)
+ const u=Math.max(25,Math.min((W-88)/4.9,(H-(low?330:250))/5.8)*k)
+ g.save();g.translate(W/2+ox,H/2-(low?34:26)+oy);g.scale(u,u)
+ const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},dot=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ const txt=(s,x,y,col='#26302c',max=100)=>{g.fillStyle=col;g.font='500 '+Math.max(12/u,.13)+'px "Segoe UI",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,max)}
+ function dim(x,y,n,t,r=0){g.save();g.translate(x,y);g.rotate(r);rect(-n/2,0,n,.01,'#555d59');for(let a of [-1,1])rect(n/2*a,-.06,.01,.12,'#555d59');txt(t,0,-.16);g.restore()}
+ // Satu makam dalam ukuran setempat: x maju dari nisan, y menyamping.
+ function grave(x,y,turn,name){g.save();g.translate(x,y);g.rotate(turn)
+ if(S.i===3){rect(-.22,-.655,.915,1.31,'#878d8c');rect(-.13,-.56,.73,1.12,'#5a4636')
+ for(let j=0;j<26;j++)dot(.15+.37*Math.abs(Math.sin(j*12.9898)*43758.5453%1),-.49+.98*j/25,.045,j%3?'#6a5a9e':'#fbfaf2');rect(-.07,-.5,.14,1,'#454c4d')}
+ else{rect(-.18,-.5,2.4,1,['#7d8482','#2b3034','','#'][S.i]||'#dcd7cb');rect(-.08,-.4,2.2,.8,'#5f7f52')
+ for(let j=0;j<12;j++)for(let a of [-1,1])dot(.19+j*.163,.31*a,.033,'#fffdf0');rect(-.08,-.42,.15,.84,'#3f4745')}
+ g.restore();const q=turn?[x,y+1.12]:[x+1.12,y],col=S.i===3?'#26302c':'white';txt(name,q[0],q[1]-.11,col,turn?.92:1.85);txt(S.i===3?'Rumput':'2,40 × 1 m',q[0],q[1]+.115,col,.92)}
+ rect(-2,-2.5,4,5,'#a5bd86')
+ const mid=S.denah===1,door=mid?.45:1.74
+ if(mid){
+ if(S.i!==3)rect(-1.83,-2.33,3.66,2.95,'#8a8f90')
+ for(let i=0;i<10;i++)rect(-.45,2.488-.4225*(i+1),.9,.41,'#d3d5d2')
+ for(let a of [-1,1])for(let i=0;i<3;i++)for(let j=0;j<4;j++)rect(a*(.462+.4525*(i+.5))-.22,2.3-.4225*(j+1),.441,.41,'#d3d5d2')
+ for(let a of [-1,1]){for(let j=0;j<4;j++)rect(a*1.14-.6,1.898+j*.083,1.2,.074,'#96643c');txt('Area doa',a*1.14,1.02);txt('1,35 × 1,68 m',a*1.14,1.28)}
+ rect(-.44,-2.31,.88,.55,'#5a4636');for(let [x,y] of [[-.24,-2.02],[.2,-2.1],[.02,-1.9]])dot(x,y,.16,'#fbfaf2')
+ for(let j=0;j<6;j++)for(let a of [-1,1])dot(a*(.63+j*.185),-2.14,.1,'#547946')
+ grave(-1.14,-1.75,Math.PI/2,'Jusop Pojoh');grave(1.14,-1.75,Math.PI/2,'Carolin Warouw')
+ }else{
  for(let i=0;i<11;i++)rect(.84,-2.32+i*.43,.9,.416,'#dcdacb')
  rect(-1.6,.855,2.44,1.15,'#dddccc');txt('Area doa',-.45,1.24);txt('2,30 × 1,15 m',-.45,1.57)
- for(let j=0;j<4;j++)rect(-1.15,1.95+j*.087,1.4,.073,'#90613b')
- for(let [z,s] of [[-1.35,'Carolin Warouw'],[.08,'Jusop Pojoh']]){
- rect(-1.59,z-.5,2.4,1,['#717b78','#293236','#eeeae2'][S.i]);rect(-1.49,z-.4,2.2,.8,'#618153');rect(-1.5,z-.392,.16,.784,'#3c4843')
- for(let j=0;j<12;j++)for(let a of [-1,1]){g.fillStyle='#fffdf0';g.beginPath();g.arc(-1.22+j*.163,z+.318*a,.033,0,7);g.fill()}
- txt(s,-.34,z-.109,'white');txt('2,40 × 1 m',-.34,z+.115,'white')}
- for(let j=0;j<21;j++){g.beginPath();g.fillStyle='#547946';g.arc(-1.68+.166*j,-2.13,.112,0,7);g.fill();txt('•',-1.68+.166*j,-2.13,'white')}
- for(let a of [-1.94,1.88])rect(a,-2.44,.06,4.88,'#263f39')
- rect(-1.94,-2.44,3.88,.06,'#263f39');rect(-1.94,2.38,2.78,.06,'#263f39');rect(1.74,2.38,.2,.06,'#263f39')
- g.strokeStyle='#506655';g.lineWidth=.014;g.setLineDash([.05,.045]);g.beginPath();g.arc(1.74,2.4,.9,Math.PI,1.5*Math.PI);g.stroke();g.setLineDash([])
- if(S.gate)rect(1.73,1.5,.025,.9,'#263f39');else rect(.84,2.4,.90,.022,'#263f39')
- dim(0,-2.67,4,'4 m');dim(-2.18,0,5,'5 m',-Math.PI/2);dim(1.29,.25,.90,'90 cm');txt('Pintu',1.29,2.69);g.restore()
+ for(let j=0;j<4;j++)rect(-1.15,1.95+j*.087,1.4,.073,'#96643c')
+ grave(-1.41,-1.35,0,'Carolin Warouw');grave(-1.41,.08,0,'Jusop Pojoh')
+ for(let j=0;j<21;j++)dot(-1.68+.166*j,-2.13,.112,'#547946')
+ }
+ const iron='#24292b';for(let a of [-1.94,1.88])rect(a,-2.44,.06,4.88,iron)
+ rect(-1.94,-2.44,3.88,.06,iron);rect(-1.94,2.38,door+1.04,.06,iron);rect(door,2.38,1.94-door,.06,iron)
+ g.strokeStyle='#5c6662';g.lineWidth=.014;g.setLineDash([.05,.045]);g.beginPath();g.arc(door,2.4,.9,Math.PI,1.5*Math.PI);g.stroke();g.setLineDash([])
+ if(S.gate)rect(door-.01,1.5,.025,.9,iron);else rect(door-.9,2.4,.90,.022,iron)
+ dim(0,-2.67,4,'4 m');dim(-2.18,0,5,'5 m',-Math.PI/2);dim(door-.45,.25,.90,'90 cm');txt('Pintu',door-.45,2.69);g.restore()
 }
 export function software(canvas,scene,cam,S){
  const ctx=canvas.getContext('2d'),V=T.Vector3,mat=new T.Matrix4(),mvp=new T.Matrix4(),p=new V(),a=new V(),b=new V(),sun=new V(),col=new T.Color(),buf=document.createElement('canvas'),bc=buf.getContext('2d')
@@ -44,17 +60,15 @@ export function software(canvas,scene,cam,S){
  if(inst){p.setFromMatrixPosition(world).applyMatrix4(vp);if(Math.abs(p.x)>1.3||Math.abs(p.y)>1.3||p.z>1)return}
  mvp.multiplyMatrices(vp,world)
  for(let j=0;j<attr.count;j++){
- let v=vs[j]??=new V(),w=ws[j]??=new V();w.fromBufferAttribute(attr,j);w.applyMatrix4(world);if(pass){w.x-=w.y*sun.x/sun.y;w.z-=w.y*sun.z/sun.y;w.y=(w.x>.83&&w.x<1.74||w.z>.855&&w.z<2.005&&w.x> -1.6&&w.x<.84)?.045:.001}v.copy(w).applyMatrix4(vp);v.x=(v.x*.5+.5)*width;v.y=(.5-v.y*.5)*height
+ let v=vs[j]??=new V(),w=ws[j]??=new V();w.fromBufferAttribute(attr,j);w.applyMatrix4(world);if(pass){w.x-=w.y*sun.x/sun.y;w.z-=w.y*sun.z/sun.y;w.y=(S.denah===1?Math.abs(w.x)<.45&&w.z>-1.75||w.z>.6&&w.z<2.3&&Math.abs(w.x)<1.82:w.x>.83&&w.x<1.74||w.z>.855&&w.z<2.005&&w.x> -1.6&&w.x<.84)?.045:.008}v.copy(w).applyMatrix4(vp);v.x=(v.x*.5+.5)*width;v.y=(.5-v.y*.5)*height
  }
  if(o.userData.name&&!pass){pooled.push([o,p.copy(ws[0]).clone(),ws[1].clone(),ws[2].clone()]);return}
- let base=o.material.color.clone().convertLinearToSRGB()
  for(let j=0;j<(ix?.length||attr.count);j+=3){
  let l=ix?ix[j]:j,m=ix?ix[j+1]:j+1,n=ix?ix[j+2]:j+2
  if(vs[l].z>=1||vs[m].z>=1||vs[n].z>=1)continue
  if(pass){triangle(vs[l],vs[m],vs[n],0);continue}a.subVectors(ws[m],ws[l]);b.subVectors(ws[n],ws[l]);a.cross(b).normalize()
  let lum=.62+.17*a.y+.37*Math.max(0,a.dot(sun))
- if(inst){col.fromBufferAttribute(colors,l).convertLinearToSRGB();lum=.72+.39*Math.abs(a.dot(sun))}
- else{col.copy(base);if(o.userData.foliage)lum=.68+.48*Math.abs(a.dot(sun))}
+ col.fromBufferAttribute(colors,l).convertLinearToSRGB();if(inst)lum=.72+.39*Math.abs(a.dot(sun))
  if(o.material.emissiveIntensity>1)col.setRGB(1,.85,.5)
  let v=255*lum;triangle(vs[l],vs[m],vs[n],rgb(col.r*v,col.g*v*(S.evening?.92:1),col.b*v*(S.evening?.78:1)))
  }
@@ -63,12 +77,12 @@ export function software(canvas,scene,cam,S){
  let k=Math.min(1.5,1550/W);width=Math.round(W*k);height=Math.round(H*k)
  if(buf.width!==width||buf.height!==height||!img){buf.width=width;buf.height=height;img=bc.createImageData(width,height);rgba=new Uint32Array(img.data.buffer);depth=new Float32Array(width*height);shade=new Uint8Array(depth.length);layer=new Uint8Array(depth.length)}
  rgba.fill(0);depth.fill(1);pooled=[];scene.updateMatrixWorld();vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
- sun.set(4,S.evening?2.7:7,-2).normalize()
+ sun.set(S.denah?3.5:4,S.evening?2.7:7,S.denah?2.8:-2).normalize()
  scene.traverseVisible(o=>{if(!o.isMesh)return
  if(o.isInstancedMesh){
  for(let i=0;i<o.count;i++){o.getMatrixAt(i,tmp);mat.multiplyMatrices(o.matrixWorld,tmp);renderObj(o,mat,i)}
  }else renderObj(o,o.matrixWorld,0)})
- shade.fill(0);pass=1;scene.traverseVisible(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.name&&['A','B','C','Common','Gate'].includes(o.userData.group))renderObj(o,o.matrixWorld,0)});pass=0
+ shade.fill(0);pass=1;scene.traverseVisible(o=>{if(o.isMesh&&o.userData.shadow)renderObj(o,o.matrixWorld,0)});pass=0
  for(let j=0;j<depth.length;j++)if(depth[j]<1){let green=layer[j]>img.data[j*4]+6,delta=(((Math.imul(j^j>>>9,2654435761)^Math.imul(j,2017978137))/2147483648))*(green?24:10)
  if(green){let x=j%width,y=j/width;delta+=5*Math.sin(x*.03+y*.019)+4*Math.cos(y*.06+x*.023);let mist=Math.max(0,Math.min(.7,(depth[j]-.998)*500));for(let k=0;k<3;k++)img.data[j*4+k]+=(155+29*k-img.data[j*4+k])*mist}
  if(shade[j])delta-=layer[j]*.22

@@ -21,43 +21,49 @@ Buka http://localhost:8080/ melalui HTTP. Tidak perlu npm. Pertahankan URL aset 
 
 Taman 4 × 5 m, dua makam paralel 2,40 × 1 m dengan tanah terbuka dan bunga putih. Pertahankan pagar hitam pendek, gerbang, bangku, area doa dan jalur. Ini studi konsep. Ukuran lapangan dan struktur belum disahkan. Jangan menyimpulkan kedua makam satu liang.
 
-| Tombol | Nama | Born | Passed away |
+| Tombol | Nama | Lahir | Meninggal |
 | --- | --- | --- | --- |
-| Papa | Jusop Pojoh | 9 February 1925 | 29 March 1996 |
-| Mama | Carolin Warouw | 17 September 1928 | 10 December 2026 |
+| Papa | Jusop Pojoh | 9 Februari 1925 | 29 Maret 1996 |
+| Mama | Carolin Warouw | 17 September 1928 | 10 Desember 2026 |
 
-Tahun 1996 menggantikan 1997. Nama adalah teks di geometri Blender. Sinkronkan perubahan dengan Web/ui.js, Web/light.js, README dan render. Jangan menambah data pribadi atau mengunggah percakapan keluarga.
+Tahun 1996 menggantikan 1997. Tulisan nisan memakai rancangan keluarga (Blender/ukiran.png) yang dijiplak carving.py menjadi geometri. Gambar aslinya menulis December; keluarga memilih Desember. Sinkronkan perubahan dengan Web/ui.js, Web/light.js, README dan render. Jangan menambah data pribadi atau mengunggah percakapan keluarga.
+
+Pilihan desain (28 Desember 2026):
+
+- Nisan dan makam: A Garden Granite, B Black Heritage, C Quiet Modern dengan bedengan ber-kerb (ukuran asli), serta D Garden Lawn: nisan lebar beratap landai 100 × 80 × 14 cm, badan makam rumput rata tanah, bunga hanya di kaki nisan.
+- Denah: 1 pintu di samping (asli), 2 pintu tepat di tengah dengan jalur 90 cm di antara kedua makam. Pagar tetap mengelilingi 4 × 5 m. Papa di kiri dan Mama di kanan bila dilihat dari pintu.
+- Latar: taman atau gunung. Halaman memakai panel hitam dengan pilihan logam sesuai gambar acuan pemilik.
 
 ## Peta proyek
 
-- Web/index.html, style.css, ui.js mengatur navigasi dan pilihan. Model 3D terbuka pertama. Render dan Denah adalah tampilan lain. Gunakan Pengaturan untuk audit visual.
-- Web/world.js memegang kamera, label ukuran, denah dan siklus gambar. Web/garden.js adalah renderer WebGL 2. Web/basic.js dan light.js adalah cadangan rasterisasi CPU serta denah.
-- Web/Taman.bin (TMN1, gzip, sekitar 2,5 MB) berisi model untuk WebGL: batu, pagar, tulisan dan tanaman instansi beserta warna dan oklusi per titik. Web/Garden.bytes (OML1) tetap dipakai cadangan CPU dan acuan ukuran di verify.py, dan tidak diunduh browser dengan WebGL 2.
-- Web/tex berisi tekstur batu dan tanaman, ground.jpg (oklusi tanah), strip panorama dan env_*.bin (peta cahaya RGBE). Berkas berakhiran _s untuk ponsel. Semua dibuat oleh skrip di repo ini, tanpa aset pihak lain.
-- A Garden Granite, B Black Heritage, C Quiet Modern. Gambar JPEG bersufiks 0 untuk taman, 1 untuk pegunungan, P untuk Papa dan M untuk Mama. Dibuat dengan Cycles pada kamera tetap. Pergeseran orbit atau waktu di 3D tidak mengubah render. Tidak ada latar air.
+- Web/index.html, style.css, ui.js mengatur navigasi dan pilihan. Model 3D terbuka pertama. Render adalah tombol di kanan atas. Denah berukuran, pintu, cahaya sore, ukuran dan simpan gambar ada di Menu.
+- Web/world.js memegang kamera, label ukuran, denah dan siklus gambar. Web/garden.js adalah renderer WebGL 2. Web/model.js membaca Taman.bin, menentukan bagian yang tampil (shown) dan memindahkan makam serta pintu untuk denah 2 (arrange). Web/basic.js dan light.js adalah cadangan rasterisasi CPU serta denah.
+- Web/Taman.bin (TMN1, gzip, sekitar 4,5 MB) berisi semua bagian beserta warna dan oklusi per titik, dipakai WebGL, Unity dan cadangan CPU. Tiap bagian bisa bertanda l (denah 1 atau 2), d (huruf nisan) dan w (P atau M). Bagian tanpa tanda selalu tampil. Bentuk yang sama disimpan sekali.
+- Web/tex berisi tekstur batu dan tanaman, ground_1, 1d, 2, 2d.jpg (oklusi tanah per denah; d untuk nisan D), strip panorama dan env_*.bin (peta cahaya RGBE). Berkas berakhiran _s untuk ponsel. Semua dibuat oleh skrip di repo ini, tanpa aset pihak lain.
+- Nama JPEG: huruf nisan, denah 1 atau 2, latar 0 taman atau 1 gunung (contoh D21.jpg). Akhiran P dan M adalah detail tulisan Papa dan Mama. Dibuat dengan Cycles pada kamera tetap. Pergeseran orbit atau waktu di 3D tidak mengubah render. Tidak ada latar air.
 - Unity (6000.6.3f1) memuat Taman.bin, tekstur, panorama dan peta cahaya yang sama dengan situs, jadi tanaman tidak punya salinan terpisah. Assets/Scripts/Taman.cs dan Resources/Taman.shader adalah terjemahan Web/garden.js; Memorial.cs mengatur kamera, sentuhan dan hubungan dengan halaman. Bila mengubah cahaya, material atau kamera di web, ubah juga di sana. Koordinatnya memakai kaidah tangan kanan Three.js dan digambar lewat CommandBuffer, sehingga objek tidak tampak di jendela Scene.
 - Buka folder Unity, pilih WebGL, Garden → Create and open scene lalu Play. Garden → Build WebGL menulis Web/Player (tidak masuk Git). Web/engine.js tetap memilih Three.js; hasil build hanya dibuka dengan ?unity. Jangan menjadikannya versi publik sebelum uji ponsel, memori dan persetujuan pemilik.
 - Gambar uji tanpa membuka editor: Unity -batchmode -quit -projectPath Unity -executeMethod BuildGarden.Capture -out <folder>.
 
 ## Urutan pembuatan aset
 
-Blender/Garden.blend adalah sumber nisan, tulisan, pagar, jalur dan bangku. Font Liberation Serif tertanam di berkas itu. **Jangan menjalankan Blender/garden.py tanpa font tersebut**, karena skrip itu menulis ulang berkas dari nol dan bentuk huruf akan berubah. nature.py hanya mengganti tanaman, material dan cahaya, dan aman dijalankan ulang.
+Blender/Garden.blend adalah sumber nisan, pagar, jalur dan bangku. **Jangan menjalankan Blender/garden.py**: skrip awal itu menulis ulang berkas dari nol dengan tulisan lama. Ukiran, nisan D dan denah 2 ada di Blender/denah.py yang dipanggil nature.py. nature.py aman dijalankan ulang.
 
 ```sh
 python Blender/textures.py                                     # tekstur, perlu numpy dan pillow
+python Blender/carving.py                                      # ukiran.png menjadi ukiran.json
 blender -b --factory-startup -P Blender/panorama.py -- env day # lalu env evening
 blender -b --factory-startup -P Blender/panorama.py -- mountain day 8192 24   # juga garden/mountain x day/evening
 blender -b --factory-startup -P Blender/pack.py                # strip dan peta cahaya ke Web/tex
-blender -b --factory-startup Blender/Garden.blend -P Blender/nature.py        # simpan .blend, Taman.bin, ground.jpg
-blender -b --factory-startup Blender/Garden.blend -P Blender/render.py -- A0 A1 B0 B1 C0 C1
-blender -b --factory-startup Blender/Garden.blend -P Blender/detail.py
-python Blender/thumbs.py
+blender -b --factory-startup Blender/Garden.blend -P Blender/nature.py        # simpan .blend, Taman.bin, ground_*.jpg
+blender -b --factory-startup Blender/Garden.blend -P Blender/render.py -- A10 A11 A20 A21   # lalu B, C, D
+blender -b --factory-startup Blender/Garden.blend -P Blender/detail.py   # detail Papa dan Mama, A sampai D
 python verify.py
 ```
 
 - OMLEXY_THREADS membatasi jumlah thread. Hasil sementara ada di Blender/cache yang tidak masuk Git.
-- verify.py membandingkan batas ukuran tiap bagian dan bidang tulisan di Taman.bin dengan model asli (toleransi 1 mm), indeks, nama serta tanggal di ui.js dan kelengkapan gambar. Ejaan pada geometri tetap harus dilihat langsung.
-- Nilai matahari, skala strip dan kamera utama ada di Blender/shared.py, Blender/nature.py, Web/garden.js dan Web/world.js. Ubah bersama agar model dan panorama tetap menyatu.
+- verify.py memeriksa ukuran tiga nisan asli, pagar dan jalur terhadap Blender/ukuran.json (toleransi 1 mm), letak ukiran, simetri denah 2, nama serta tanggal di ui.js dan kelengkapan gambar. Ejaan pada geometri tetap harus dilihat langsung.
+- Pada denah 2 langit dan matahari diputar 72 derajat (TURN) supaya muka nisan terkena cahaya. Nilai ini, matahari, skala strip dan kamera utama ada di Blender/shared.py, Blender/denah.py, Web/garden.js dan Web/world.js. Ubah bersama agar model dan panorama tetap menyatu.
 
 ## Cara kerja renderer
 
@@ -68,7 +74,7 @@ python verify.py
 
 ## Prioritas berikutnya
 
-1. Uji di ponsel nyata: 3 model × 2 latar, orbit, zoom, gerbang, nama, ukuran, denah dan simpan gambar. Periksa juga mode CPU.
+1. Uji di ponsel nyata: 4 nisan × 2 denah × 2 latar, orbit, zoom, gerbang, nama, ukuran, denah dan simpan gambar. Periksa juga mode CPU.
 2. Minta pendapat keluarga tentang keterbacaan nama, warna batu dan suasana sebelum menyempurnakan lebih jauh.
 3. Uji versi Unity (?unity) di ponsel nyata sebelum mempertimbangkannya sebagai versi publik. Build, kontrol, label, simpan gambar dan cadangan ke Three.js sudah diuji di desktop. Jaga agar rilis publik tetap bisa dibuka selama pengujian.
 

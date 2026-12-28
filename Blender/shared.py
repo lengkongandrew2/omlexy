@@ -56,14 +56,18 @@ class Nodes:
         while len(e)<len(stops):e.new(.5)
         for i,(p,c) in enumerate(stops):e[i].position=p;e[i].color=(*c,1) if len(c)==3 else c
         s.set(q.inputs[0],f);return q.outputs[0]
-def sky(tree,light,clouds=True,strength=None):
+def turned(N):
+    """Arah pandang yang bisa diputar terhadap taman; sudutnya diatur denah.arrange()."""
+    q=N.n('ShaderNodeVectorRotate',{0:N.n('ShaderNodeTexCoord').outputs['Generated']},rotation_type='Z_AXIS');q.name=q.label='Putar';return q.outputs[0]
+def sky(tree,light,clouds=True,strength=None,way=None):
     """Langit Nishita dengan awan tipis. Mengembalikan soket warna radiansi."""
     N=Nodes(tree);x,y,z=SUN[light];e=math.atan2(z,math.hypot(x,y))
     q=N.n('ShaderNodeTexSky',sky_type='NISHITA',sun_disc=False,sun_elevation=e,sun_rotation=math.atan2(x,y),air_density=1.,dust_density=.55 if light=='day' else .5,ozone_density=1.6,altitude=700)
+    if way is not None:N.set(q.inputs[0],way)
     k=SKY_POWER[light] if strength is None else strength
     col=N.mix(1.,q.outputs[0],(k,k,k,1),'MULTIPLY')
     if not clouds:return col
-    d=N.n('ShaderNodeSeparateXYZ',{0:N.n('ShaderNodeTexCoord').outputs['Generated']})
+    d=N.n('ShaderNodeSeparateXYZ',{0:way or N.n('ShaderNodeTexCoord').outputs['Generated']})
     h=N.m('ADD',N.m('MAXIMUM',d.outputs[2],0.),.16)
     p=N.n('ShaderNodeCombineXYZ',{0:N.m('DIVIDE',d.outputs[0],h),1:N.m('DIVIDE',d.outputs[1],h)})
     big=N.n('ShaderNodeTexNoise',{'Vector':p,'Scale':.62,'Detail':9.,'Roughness':.56,'Distortion':.35}).outputs[0]

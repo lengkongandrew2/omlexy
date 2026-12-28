@@ -11,8 +11,8 @@ using UnityEngine.Networking;
 // Nama objek harus tetap Memorial karena halaman memanggilnya lewat SendMessage.
 public sealed class Memorial : MonoBehaviour {
     [Serializable] public class Settings {
-        public int i,view,mode=1;
-        public bool env=true,gate,evening,measure,bloom=true;
+        public int i,view,denah,mode=1;
+        public bool env=true,gate,evening,measure,spin,bloom=true;
     }
 #if UNITY_WEBGL && !UNITY_EDITOR
     [DllImport("__Internal")] static extern void GardenReady();
@@ -22,14 +22,15 @@ public sealed class Memorial : MonoBehaviour {
     static void GardenReady(){} static void GardenFailed(string m)=>Debug.LogError(m); static void GardenLabels(string j){}
 #endif
     // Sama dengan VIEWS dan TALL di Web/world.js: mata, titik pandang, sudut.
-    static readonly float[][] views={new[]{6.55f,2.5f,4.85f,0,1.2f,0,40},new[]{0,10.6f,.001f,0,0,0,36},new[]{0,2.3f,8.7f,0,1.1f,0,40},new[]{.37f,.77f,.11f,-1.41f,.58f,.08f,36},new[]{.37f,.77f,-1.32f,-1.41f,.58f,-1.35f,36}};
-    static readonly float[] tall={6.1f,2.65f,5.3f,0,1.05f,.1f,40};
-    static readonly int[] heights={72,85,61};
-    static readonly string[] sizes={"78 × 72 × 14 cm","83 × 85 × 16 cm","82 × 61 × 16 cm"};
+    static readonly float[][] views={new[]{6.6f,2.1f,4.9f,0,1.32f,0,40},new[]{0,10.6f,.001f,0,0,0,36},new[]{0,2.3f,8.7f,0,1.1f,0,40},new[]{.37f,.77f,.11f,-1.41f,.58f,.08f,36},new[]{.37f,.77f,-1.32f,-1.41f,.58f,-1.35f,36}};
+    static readonly float[][] centre={new[]{0,2.05f,7.4f,0,.98f,0,40},views[1],views[2],new[]{-1.14f,.77f,.03f,-1.14f,.58f,-1.75f,36},new[]{1.14f,.77f,.03f,1.14f,.58f,-1.75f,36}};
+    static readonly float[][] tall={new[]{6.1f,2.05f,5.3f,0,1.2f,.1f,40},new[]{0,1.95f,6.3f,0,1.15f,0,40}};
+    static readonly int[] heights={72,85,61,60};
+    static readonly string[] sizes={"78 × 72 × 14 cm","83 × 85 × 16 cm","82 × 61 × 16 cm","100 × 80 × 14 cm"};
     Settings settings=new Settings();
     Taman garden;
     bool dirty=true,ready,shown;
-    int view=-1,wide,high;
+    int view=-1,plan,wide,high;
     float azimuth,polar,radius,spinX,spinY,pinch;
     Vector3 focus;
     Vector2 previous;
@@ -72,14 +73,14 @@ public sealed class Memorial : MonoBehaviour {
     }
     public void Configure(string json){
         settings=JsonUtility.FromJson<Settings>(json);
-        garden.design=Mathf.Clamp(settings.i,0,2);garden.gate=settings.gate;garden.bloom=settings.bloom;
-        if(settings.view!=view)Preset(settings.view);
+        garden.design=Mathf.Clamp(settings.i,0,3);garden.layout=Mathf.Clamp(settings.denah,0,1);garden.above=settings.view==1;garden.gate=settings.gate;garden.bloom=settings.bloom;
+        if(settings.view!=view||settings.denah!=plan)Preset(settings.view);
         if(ready)StartCoroutine(Guard(Change()));dirty=true;
     }
     IEnumerator Change(){yield return garden.Mood(settings.env,settings.evening);dirty=true;}
     public void Zoom(float factor){radius/=factor;dirty=true;}
     public void Preset(int v){
-        view=Mathf.Clamp(v,0,4);float ratio=(float)Screen.width/Screen.height;bool up=ratio<.8f&&view==0;var a=up?tall:views[view];
+        view=Mathf.Clamp(v,0,4);plan=garden.layout;float ratio=(float)Screen.width/Screen.height;bool up=ratio<.8f&&view==0;var a=up?tall[plan]:(plan==1?centre:views)[view];
         focus=new Vector3(a[3],a[4],a[5]);var d=new Vector3(a[0],a[1],a[2])-focus;
         radius=d.magnitude*Mathf.Max(1,(view>=3?.95f:up?1.06f:1.29f)/ratio);polar=Mathf.Acos(d.normalized.y);azimuth=Mathf.Atan2(d.x,d.z);garden.fov=a[6];
         spinX=spinY=0;dirty=true;
@@ -111,7 +112,7 @@ public sealed class Memorial : MonoBehaviour {
     void Update(){
         if(!ready||settings.mode!=1)return;
         if(wide!=Screen.width||high!=Screen.height){bool first=wide==0;wide=Screen.width;high=Screen.height;if(first)Preset(settings.view);dirty=true;}
-        Controls();Pose();bool moved=dirty;dirty=false;garden.Render(wide,high,moved);if(moved)Labels();
+        Controls();if(settings.spin){azimuth-=Time.deltaTime*.115f;dirty=true;}Pose();bool moved=dirty;dirty=false;garden.Render(wide,high,moved);if(moved)Labels();
         if(!shown){shown=true;GardenReady();}
     }
     void OnRenderImage(RenderTexture from,RenderTexture to)=>garden.Show(to);
@@ -122,8 +123,10 @@ public sealed class Memorial : MonoBehaviour {
             void Mark(float x,float y,float z,string t){
                 var p=m*new Vector4(x,y,z,1);if(p.w<=0)return;if(s.Length>1)s.Append(',');
                 s.AppendFormat(CultureInfo.InvariantCulture,"[{0:0.####},{1:0.####},\"{2}\"]",(p.x/p.w+1)/2,(1-p.y/p.w)/2,t);}
-            if(view>=3)Mark(-1.39f,heights[garden.design]/100f+.36f,view==3?.08f:-1.35f,sizes[garden.design]);
-            else{Mark(0,.15f,2.56f,"4 m");Mark(2.1f,.16f,0,"5 m");Mark(-.39f,.36f,-1.35f,"2,40 × 1 m");Mark(1.29f,.25f,1.42f,"90 cm");Mark(-1.92f,.8f,.8f,"72 cm");}
+            string bed=garden.design==3?"Nisan 100 × 80 cm":"2,40 × 1 m";
+            if(view>=3)Mark(plan==1?(view==3?-1.14f:1.14f):-1.39f,heights[garden.design]/100f+.36f,plan==1?-1.73f:view==3?.08f:-1.35f,sizes[garden.design]);
+            else if(plan==1){Mark(0,.15f,2.56f,"4 m");Mark(2.1f,.16f,0,"5 m");Mark(1.14f,.36f,-.6f,bed);Mark(0,.25f,1.42f,"90 cm");Mark(-1.92f,.8f,.8f,"72 cm");}
+            else{Mark(0,.15f,2.56f,"4 m");Mark(2.1f,.16f,0,"5 m");Mark(-.39f,.36f,-1.35f,bed);Mark(1.29f,.25f,1.42f,"90 cm");Mark(-1.92f,.8f,.8f,"72 cm");}
         }
         GardenLabels(s.Append(']').ToString());
     }

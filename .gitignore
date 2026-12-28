@@ -15,3 +15,5 @@ UserSettings/
 Blender/cache/
 __pycache__/
 *.blend1
+Web/Player/
+Unity/Assets/**/*.csproj

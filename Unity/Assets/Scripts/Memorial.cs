@@ -1,111 +1,130 @@
 using System;
+using System.Collections;
+using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
+using UnityEngine.Networking;
 
+// Menghubungkan halaman web dengan renderer: pengaturan, kamera, sentuhan dan label ukuran.
+// Nama objek harus tetap Memorial karena halaman memanggilnya lewat SendMessage.
 public sealed class Memorial : MonoBehaviour {
     [Serializable] public class Settings {
-        public int i,view;
-        public bool env,gate,evening,measure,bloom;
+        public int i,view,mode=1;
+        public bool env=true,gate,evening,measure,bloom=true;
     }
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")] static extern void GardenReady();
+    [DllImport("__Internal")] static extern void GardenFailed(string message);
+    [DllImport("__Internal")] static extern void GardenLabels(string json);
+#else
+    static void GardenReady(){} static void GardenFailed(string m)=>Debug.LogError(m); static void GardenLabels(string j){}
+#endif
+    // Sama dengan VIEWS dan TALL di Web/world.js: mata, titik pandang, sudut.
+    static readonly float[][] views={new[]{6.55f,2.5f,4.85f,0,1.2f,0,40},new[]{0,10.6f,.001f,0,0,0,36},new[]{0,2.3f,8.7f,0,1.1f,0,40},new[]{.37f,.77f,.11f,-1.41f,.58f,.08f,36},new[]{.37f,.77f,-1.32f,-1.41f,.58f,-1.35f,36}};
+    static readonly float[] tall={6.1f,2.65f,5.3f,0,1.05f,.1f,40};
+    static readonly int[] heights={72,85,61};
+    static readonly string[] sizes={"78 × 72 × 14 cm","83 × 85 × 16 cm","82 × 61 × 16 cm"};
     Settings settings=new Settings();
-    Dictionary<string,Transform> groups=new Dictionary<string,Transform>();
-    Camera eye;
-    Light sun;
-    Vector3 focus,previous;
-    float yaw,pitch,radius,lastPinch;
-    static readonly Vector3 pivot=new Vector3(1.74f,0,-2.4f);
-    static string NameOf(BinaryReader br){return Encoding.ASCII.GetString(br.ReadBytes(16)).TrimEnd('\0');}
-    static Vector3 ReadPoint(BinaryReader r){return new Vector3(r.ReadSingle(),r.ReadSingle(),-r.ReadSingle());}
+    Taman garden;
+    bool dirty=true,ready,shown;
+    int view=-1,wide,high;
+    float azimuth,polar,radius,spinX,spinY,pinch;
+    Vector3 focus;
+    Vector2 previous;
+
+    // Permintaan dikirim serentak di awal, lalu hasilnya diambil satu per satu oleh Taman.
+    static readonly System.Collections.Generic.Dictionary<string,UnityWebRequest> waiting=new System.Collections.Generic.Dictionary<string,UnityWebRequest>();
+    static void Ask(string name){
+        if(waiting.ContainsKey(name))return;
+        var r=UnityWebRequest.Get(new Uri(new Uri(Application.absoluteURL),name).ToString());r.SendWebRequest();waiting[name]=r;
+    }
+    public static IEnumerator Fetch(string name,Action<byte[]> done){
+#if UNITY_EDITOR
+        done(File.ReadAllBytes(Path.Combine(Application.dataPath,"../../Web",name)));yield break;
+#else
+        Ask(name);var r=waiting[name];waiting.Remove(name);
+        while(!r.isDone)yield return null;
+        using(r){if(r.result!=UnityWebRequest.Result.Success)throw new IOException(name+" "+r.error);done(r.downloadHandler.data);}
+#endif
+    }
     void Awake(){
         gameObject.name="Memorial";
-        eye=gameObject.AddComponent<Camera>();
-        eye.fieldOfView=34;eye.nearClipPlane=.04f;eye.farClipPlane=170;
-        eye.clearFlags=CameraClearFlags.SolidColor;
-        eye.backgroundColor=new Color(.72f,.84f,.94f);
-        QualitySettings.antiAliasing=4;
-        QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowResolution=ShadowResolution.High;QualitySettings.shadowDistance=26;
-        RenderSettings.ambientMode=AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor=new Color(.78f,.86f,.96f);
-        RenderSettings.ambientEquatorColor=new Color(.57f,.65f,.59f);
-        RenderSettings.ambientGroundColor=new Color(.38f,.37f,.3f);
-        RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;
-        RenderSettings.fogColor=eye.backgroundColor;RenderSettings.fogDensity=.022f;
-        sun=new GameObject("Daylight").AddComponent<Light>();
-        sun.type=LightType.Directional;sun.shadows=LightShadows.Soft;sun.shadowBias=.024f;sun.shadowNormalBias=.18f;
-        var shader=Resources.Load<Shader>("Stone");
-        using(var br=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Garden").bytes))){
-            if(Encoding.ASCII.GetString(br.ReadBytes(4))!="OML1")throw new InvalidDataException("Garden");
-            while(br.BaseStream.Position<br.BaseStream.Length){
-                string group=NameOf(br),id=NameOf(br);
-                Transform root;
-                if(!groups.TryGetValue(group,out root)){
-                    root=new GameObject(group).transform;groups.Add(group,root);
-                    if(group=="Gate")root.position=pivot;
-                }
-                var material=new Material(shader){name=id};
-                var col=new Color(br.ReadSingle(),br.ReadSingle(),br.ReadSingle());
-                material.SetColor("_Color",col.gamma);
-                material.SetFloat("_Roughness",br.ReadSingle());material.SetFloat("_Metallic",br.ReadSingle());
-                bool leafy=group=="Plants"||group=="Border"||id=="Fern"||id=="Leaf";
-                material.SetFloat("_Leaf",leafy?1:0);
-                material.SetFloat("_Scale",id=="Lawn"?12:id=="Hills"||id=="Far"?1:95);
-                int n=br.ReadInt32(),len=br.ReadInt32();
-                var positions=new Vector3[n];var ids=new int[len];
-                for(int j=0;j<n;j++)positions[j]=ReadPoint(br)-root.position;
-                for(int j=0;j<len;j+=3){ids[j]=br.ReadInt32();ids[j+2]=br.ReadInt32();ids[j+1]=br.ReadInt32();}
-                var mesh=new Mesh{name=id,indexFormat=n>65535?IndexFormat.UInt32:IndexFormat.UInt16};
-                mesh.vertices=positions;mesh.triangles=ids;mesh.RecalculateNormals();mesh.RecalculateBounds();
-                var obj=new GameObject(group+" "+id);obj.transform.SetParent(root,false);
-                obj.AddComponent<MeshFilter>().sharedMesh=mesh;
-                var renderer=obj.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;
-                renderer.shadowCastingMode=leafy?ShadowCastingMode.TwoSided:ShadowCastingMode.On;
-                renderer.receiveShadows=true;
-            }
+        var c=gameObject.AddComponent<Camera>();c.cullingMask=0;c.clearFlags=CameraClearFlags.SolidColor;c.backgroundColor=new Color(.8f,.86f,.8f);c.allowHDR=c.allowMSAA=false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        WebGLInput.captureAllKeyboardInput=false;
+#endif
+        garden=new Taman(Fetch,Application.isMobilePlatform||SystemInfo.maxTextureSize<8192);
+#if !UNITY_EDITOR
+        foreach(var name in Taman.Files)Ask(name);
+#endif
+        StartCoroutine(Guard(Open()));
+    }
+    IEnumerator Open(){yield return garden.Load();yield return garden.Mood(settings.env,settings.evening);ready=true;dirty=true;}
+    // Meneruskan kegagalan memuat ke halaman supaya versi Three.js bisa menggantikan.
+    IEnumerator Guard(IEnumerator job){
+        var stack=new System.Collections.Generic.Stack<IEnumerator>();stack.Push(job);
+        while(stack.Count>0){
+            object step;try{if(!stack.Peek().MoveNext()){stack.Pop();continue;}step=stack.Peek().Current;}catch(Exception e){GardenFailed(e.Message);yield break;}
+            if(step is IEnumerator inner&&!(step is CustomYieldInstruction))stack.Push(inner);else yield return step;
         }
-        Configure("{}");Preset(0);
     }
     public void Configure(string json){
-        var next=JsonUtility.FromJson<Settings>(json);
-        if(next.view!=settings.view)Preset(next.view);
-        settings=next;
-        for(int i=0;i<3;i++)groups["ABC"[i].ToString()].gameObject.SetActive(i==settings.i);
-        groups["Ridges"].gameObject.SetActive(settings.env);
-        groups["Gate"].localRotation=Quaternion.Euler(0,settings.gate?90:0,0);
-        sun.transform.rotation=Quaternion.LookRotation(new Vector3(-.66f,settings.evening ? -.45f : -1f,.58f));
-        sun.color=settings.evening?new Color(1,.76f,.52f):new Color(1,.97f,.9f);sun.intensity=settings.evening?1.1f:1.35f;
-        Shader.SetGlobalFloat("_Highlight",settings.bloom ? .045f : 0f);
+        settings=JsonUtility.FromJson<Settings>(json);
+        garden.design=Mathf.Clamp(settings.i,0,2);garden.gate=settings.gate;garden.bloom=settings.bloom;
+        if(settings.view!=view)Preset(settings.view);
+        if(ready)StartCoroutine(Guard(Change()));dirty=true;
     }
-    public void Zoom(float factor){radius=Mathf.Clamp(radius/factor,1,36);Pose();}
+    IEnumerator Change(){yield return garden.Mood(settings.env,settings.evening);dirty=true;}
+    public void Zoom(float factor){radius/=factor;dirty=true;}
     public void Preset(int v){
-        Vector3[] eyes={new Vector3(7.35f,3.2f,-5.42f),new Vector3(0,9,-.001f),new Vector3(0,2.55f,-9),new Vector3(.55f,.86f,-.11f),new Vector3(.55f,.86f,1.32f)};
-        focus=v==3?new Vector3(-1.41f,.58f,-.08f):v==4?new Vector3(-1.41f,.58f,1.35f):new Vector3(0,.27f,0);
-        Vector3 d=eyes[v]-focus;radius=d.magnitude*Mathf.Max(1,1.6f/eye.aspect);
-        pitch=Mathf.Asin(d.normalized.y);yaw=Mathf.Atan2(d.x,-d.z);Pose();
+        view=Mathf.Clamp(v,0,4);float ratio=(float)Screen.width/Screen.height;bool up=ratio<.8f&&view==0;var a=up?tall:views[view];
+        focus=new Vector3(a[3],a[4],a[5]);var d=new Vector3(a[0],a[1],a[2])-focus;
+        radius=d.magnitude*Mathf.Max(1,(view>=3?.95f:up?1.06f:1.29f)/ratio);polar=Mathf.Acos(d.normalized.y);azimuth=Mathf.Atan2(d.x,d.z);garden.fov=a[6];
+        spinX=spinY=0;dirty=true;
     }
+    // Menyelesaikan penghalusan lalu menggambar langsung ke kanvas untuk Simpan gambar.
+    public void Finish(){if(!ready)return;Pose();garden.Finish(Screen.width,Screen.height);garden.Show(null);}
     void Pose(){
-        pitch=Mathf.Clamp(pitch,.045f,1.5706f);
-        transform.position=focus+radius*new Vector3(Mathf.Sin(yaw)*Mathf.Cos(pitch),Mathf.Sin(pitch),-Mathf.Cos(yaw)*Mathf.Cos(pitch));
-        transform.LookAt(focus);
+        polar=Mathf.Clamp(polar,1e-4f,Mathf.PI*.488f);radius=Mathf.Clamp(radius,1.45f,38);
+        garden.target=focus;garden.eye=focus+radius*new Vector3(Mathf.Sin(polar)*Mathf.Sin(azimuth),Mathf.Cos(polar),Mathf.Sin(polar)*Mathf.Cos(azimuth));
+    }
+    void Pan(Vector2 d){
+        float s=2*radius*Mathf.Tan(garden.fov*Mathf.Deg2Rad/2)/Screen.height;
+        Vector3 right=new Vector3(Mathf.Cos(azimuth),0,-Mathf.Sin(azimuth)),ahead=new Vector3(-Mathf.Sin(azimuth),0,-Mathf.Cos(azimuth));focus-=(right*d.x+ahead*d.y)*s;dirty=true;
+    }
+    void Controls(){
+        if(Input.touchCount>=2){
+            Vector2 a=Input.GetTouch(0).position,b=Input.GetTouch(1).position,mid=(a+b)/2;float distance=Vector2.Distance(a,b);
+            if(pinch>1){Zoom(distance/pinch);Pan(mid-previous);}pinch=distance;previous=mid;return;
+        }
+        if(pinch>0){pinch=0;previous=Input.mousePosition;return;}
+        Vector2 at=Input.mousePosition;
+        if(Input.GetMouseButtonDown(0)||Input.GetMouseButtonDown(1))previous=at;
+        if(Input.GetMouseButton(0)){var d=(at-previous)*(2*Mathf.PI/Screen.height);spinX-=d.x*.12f;spinY+=d.y*.12f;}
+        else if(Input.GetMouseButton(1))Pan(at-previous);
+        previous=at;
+        float wheel=Input.mouseScrollDelta.y;if(wheel!=0)Zoom(Mathf.Exp(Mathf.Clamp(wheel,-3,3)*.08f));
+        if(Mathf.Abs(spinX)+Mathf.Abs(spinY)>1e-5f){azimuth+=spinX;polar+=spinY;spinX*=.88f;spinY*=.88f;dirty=true;}else spinX=spinY=0;
     }
     void Update(){
-        if(Input.touchCount==2){
-            float distance=Vector2.Distance(Input.GetTouch(0).position,Input.GetTouch(1).position);
-            if(lastPinch>1)Zoom(distance/lastPinch);lastPinch=distance;previous=Input.mousePosition;return;
-        }
-        lastPinch=0;
-        if(Input.GetMouseButtonDown(0))previous=Input.mousePosition;
-        if(Input.GetMouseButton(0)){
-            var delta=Input.mousePosition-previous;previous=Input.mousePosition;
-            yaw-=delta.x*.006f;pitch-=delta.y*.006f;Pose();
-        }
-        if(Input.mouseScrollDelta.y!=0)Zoom(Mathf.Exp(Input.mouseScrollDelta.y*.1f));
+        if(!ready||settings.mode!=1)return;
+        if(wide!=Screen.width||high!=Screen.height){bool first=wide==0;wide=Screen.width;high=Screen.height;if(first)Preset(settings.view);dirty=true;}
+        Controls();Pose();bool moved=dirty;dirty=false;garden.Render(wide,high,moved);if(moved)Labels();
+        if(!shown){shown=true;GardenReady();}
     }
-    void OnGUI(){
-        if(!settings.measure)return;
-        Mark(new Vector3(0,.15f,-2.52f),"4 m");Mark(new Vector3(2.1f,.15f,0),"5 m");Mark(new Vector3(-.4f,.28f,1.35f),"2.40 × 1 m");Mark(new Vector3(1.29f,.25f,-1.37f),"90 cm");
+    void OnRenderImage(RenderTexture from,RenderTexture to)=>garden.Show(to);
+    void Labels(){
+        var s=new StringBuilder("[");
+        if(settings.measure){
+            var m=garden.Projection((float)wide/high)*Taman.Look(garden.eye,garden.target);
+            void Mark(float x,float y,float z,string t){
+                var p=m*new Vector4(x,y,z,1);if(p.w<=0)return;if(s.Length>1)s.Append(',');
+                s.AppendFormat(CultureInfo.InvariantCulture,"[{0:0.####},{1:0.####},\"{2}\"]",(p.x/p.w+1)/2,(1-p.y/p.w)/2,t);}
+            if(view>=3)Mark(-1.39f,heights[garden.design]/100f+.36f,view==3?.08f:-1.35f,sizes[garden.design]);
+            else{Mark(0,.15f,2.56f,"4 m");Mark(2.1f,.16f,0,"5 m");Mark(-.39f,.36f,-1.35f,"2,40 × 1 m");Mark(1.29f,.25f,1.42f,"90 cm");Mark(-1.92f,.8f,.8f,"72 cm");}
+        }
+        GardenLabels(s.Append(']').ToString());
     }
-    void Mark(Vector3 point,string label){var p=eye.WorldToScreenPoint(point);if(p.z>0)GUI.Box(new Rect(p.x-46,Screen.height-p.y-12,92,24),label);}
 }

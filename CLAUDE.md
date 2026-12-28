@@ -32,10 +32,12 @@ Tahun 1996 menggantikan 1997. Nama adalah teks di geometri Blender. Sinkronkan p
 
 - Web/index.html, style.css, ui.js mengatur navigasi dan pilihan. Model 3D terbuka pertama. Render dan Denah adalah tampilan lain. Gunakan Pengaturan untuk audit visual.
 - Web/world.js memegang kamera, label ukuran, denah dan siklus gambar. Web/garden.js adalah renderer WebGL 2. Web/basic.js dan light.js adalah cadangan rasterisasi CPU serta denah.
-- Web/Taman.bin (TMN1, gzip, sekitar 2,5 MB) berisi model untuk WebGL: batu, pagar, tulisan dan tanaman instansi beserta warna dan oklusi per titik. Web/Garden.bytes (OML1) tetap dipakai Unity dan cadangan CPU, dan tidak diunduh browser dengan WebGL 2.
+- Web/Taman.bin (TMN1, gzip, sekitar 2,5 MB) berisi model untuk WebGL: batu, pagar, tulisan dan tanaman instansi beserta warna dan oklusi per titik. Web/Garden.bytes (OML1) tetap dipakai cadangan CPU dan acuan ukuran di verify.py, dan tidak diunduh browser dengan WebGL 2.
 - Web/tex berisi tekstur batu dan tanaman, ground.jpg (oklusi tanah), strip panorama dan env_*.bin (peta cahaya RGBE). Berkas berakhiran _s untuk ponsel. Semua dibuat oleh skrip di repo ini, tanpa aset pihak lain.
 - A Garden Granite, B Black Heritage, C Quiet Modern. Gambar JPEG bersufiks 0 untuk taman, 1 untuk pegunungan, P untuk Papa dan M untuk Mama. Dibuat dengan Cycles pada kamera tetap. Pergeseran orbit atau waktu di 3D tidak mengubah render. Tidak ada latar air.
-- Web/engine.js saat ini memilih Three.js. Proyek Unity belum dikompilasi atau diuji dan masih memakai tanaman lama dari Garden.bytes. Buka folder Unity, pilih WebGL, Garden → Create and open scene lalu Play. Garden → Build WebGL menulis Web/Player dan mengubah engine.js. Jangan mengganti versi publik sebelum uji build, MIME wasm, input sentuh, memori dan fallback selesai.
+- Unity (6000.6.3f1) memuat Taman.bin, tekstur, panorama dan peta cahaya yang sama dengan situs, jadi tanaman tidak punya salinan terpisah. Assets/Scripts/Taman.cs dan Resources/Taman.shader adalah terjemahan Web/garden.js; Memorial.cs mengatur kamera, sentuhan dan hubungan dengan halaman. Bila mengubah cahaya, material atau kamera di web, ubah juga di sana. Koordinatnya memakai kaidah tangan kanan Three.js dan digambar lewat CommandBuffer, sehingga objek tidak tampak di jendela Scene.
+- Buka folder Unity, pilih WebGL, Garden → Create and open scene lalu Play. Garden → Build WebGL menulis Web/Player (tidak masuk Git). Web/engine.js tetap memilih Three.js; hasil build hanya dibuka dengan ?unity. Jangan menjadikannya versi publik sebelum uji ponsel, memori dan persetujuan pemilik.
+- Gambar uji tanpa membuka editor: Unity -batchmode -quit -projectPath Unity -executeMethod BuildGarden.Capture -out <folder>.
 
 ## Urutan pembuatan aset
 
@@ -68,7 +70,7 @@ python verify.py
 
 1. Uji di ponsel nyata: 3 model × 2 latar, orbit, zoom, gerbang, nama, ukuran, denah dan simpan gambar. Periksa juga mode CPU.
 2. Minta pendapat keluarga tentang keterbacaan nama, warna batu dan suasana sebelum menyempurnakan lebih jauh.
-3. Lanjutkan validasi Unity di cabang pengembangan. Jaga agar rilis publik tetap bisa dibuka selama pengujian.
+3. Uji versi Unity (?unity) di ponsel nyata sebelum mempertimbangkannya sebagai versi publik. Build, kontrol, label, simpan gambar dan cadangan ke Three.js sudah diuji di desktop. Jaga agar rilis publik tetap bisa dibuka selama pengujian.
 
 ## Rilis dari main yang sudah diuji dan di-push
 

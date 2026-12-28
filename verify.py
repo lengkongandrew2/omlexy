@@ -4,9 +4,8 @@ from array import array
 import gzip,json,struct,re
 p=Path(__file__).resolve().parent
 w=p/'Web'
-# Garden.bytes (OML1): Unity dan cadangan CPU.
+# Garden.bytes (OML1): cadangan CPU dan acuan ukuran.
 b=(w/'Garden.bytes').read_bytes()
-assert b==(p/'Unity/Assets/Resources/Garden.bytes').read_bytes()
 assert b[:4]==b'OML1'
 i=4
 groups=set();old={}

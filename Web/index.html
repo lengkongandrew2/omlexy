@@ -1,0 +1,15 @@
+<!doctype html><html lang=id><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Taman Kenangan · Studi desain keluarga</title>
+<link rel=stylesheet href="style.css"><script type=importmap>{"imports":{"three":"./three.js"}}</script><script src="icons.js"></script></head><body>
+<header><div class=brand><i data-lucide="sprout"></i>Taman Kenangan</div><span class=area>4 × 5 m</span><nav>
+<button id=size title="Ukuran konsep"><i data-lucide=ruler></i><span>Ukuran</span></button><button id=config title="Pengaturan dan audit visual"><i data-lucide=sliders-horizontal></i><span>Pengaturan</span></button><button class=green id=save title="Simpan gambar"><i data-lucide=camera></i><span>Simpan gambar</span></button></nav></header>
+<main id=stage>
+<img id=art src="A1.jpg" hidden draggable=false alt="Render Blender taman keluarga dengan dua nisan dan bunga putih">
+<div id=world hidden></div><div id=labels></div>
+<div id=shade></div>
+<section id=modes><button data-mode=1><i data-lucide=box></i>Model 3D</button><button data-mode=0><i data-lucide=image></i>Render</button><button data-mode=2><i data-lucide=map></i>Denah</button></section>
+<div id=land><button data-land=0><i data-lucide=trees></i>Taman</button><button data-land=1><i data-lucide=mountain></i>Pegunungan</button></div><div class=tools><button id=plus title="Perbesar"><i data-lucide=plus></i></button><button id=minus title="Perkecil"><i data-lucide=minus></i></button><hr><button id=reset title="Kembali ke awal"><i data-lucide=rotate-ccw></i></button><button id=full title="Layar penuh"><i data-lucide=maximize></i></button></div>
+<footer><div id=signature><h1>Garden Granite</h1><div id=descr>Granit abu-abu · Lengkung lembut</div></div><div id=options></div></footer>
+<div id=views hidden></div>
+<div id=notice role=status hidden></div></main>
+<aside hidden><div class=top><h2></h2><button id=close title=Tutup><i data-lucide=x></i></button></div><div id=content></div></aside>
+<script src=engine.js></script><script type=module src="ui.js"></script></body></html>

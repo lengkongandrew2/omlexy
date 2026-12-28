@@ -68,7 +68,7 @@ fontpath='/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf'
 font=B.data.fonts.load(fontpath) if os.path.isfile(fontpath) else B.data.fonts[0]
 for i,(w,h,d,k,m,ink) in enumerate([(.78,.72,.14,.13,'Granite','White'),(.83,.85,.16,.15,'Basalt','Gold'),(.82,.61,.16,.10,'Ivory','Iron')]):
  group='ABC'[i]
- for y,name,year in [(1.35,'MAMA','2026'),(-.08,'PAPA','1997')]:
+ for y,name,born,passed in [(1.35,'Carolin Warouw','17 September 1928','10 December 2026'),(-.08,'Jusop Pojoh','9 February 1925','29 March 1996')]:
   box(-.39,y,.042,2.2,.8,.084,'Soil')
   for a in [-1,1]:box(-.39,y+a*.45,k/2,2.4,.10,k,m,.007);box(-.39+a*1.15,y,k/2,.1,.8,k,m,.007)
   box(-1.41,y,k+.042,.36,.97,.084,m,.009);box(-1.41,y,k+.1,.23,w+.05,.032,m)
@@ -76,10 +76,13 @@ for i,(w,h,d,k,m,ink) in enumerate([(.78,.72,.14,.13,'Granite','White'),(.83,.85
   prof=[(-w/2,0),(w/2,0)]+([(w/2,h-.039),(w/2-.039,h),(-w/2+.039,h),(-w/2,h-.039)] if i==2 else [(t*w/2,h-(.09*t*t if not i else .15*sin(t*pi/2)**2)) for t in [1-j/20 for j in range(41)]])
   n=len(prof);v=[(a*d/2,b,c) for a in [-1,1] for b,c in prof];f=[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(j,(j+1)%n,n+(j+1)%n,j+n) for j in range(n)]
   o=bevel(geo(v,f,m,'Nisan '+name),.009);o.location=(-1.41,y,base)
-  for line,ht,sz in [(name,.567,.146),(year,.346,.105)]:
-   cu=B.data.curves.new(line,'FONT');cu.body=line;cu.font=font;cu.align_x='CENTER';cu.align_y='CENTER';cu.size=sz;cu.space_character=1.17;cu.extrude=.0014;cu.bevel_depth=.00035;cu.resolution_u=5;cu.bevel_resolution=0
+  for line,ht,sz in [(name,.665,.106),('Born  '+born,.425,.053),('Passed away  '+passed,.308,.053)]:
+   cu=B.data.curves.new(line,'FONT');cu.body=line;cu.font=font;cu.align_x='CENTER';cu.align_y='CENTER';cu.size=sz;cu.space_character=1.025;cu.extrude=.0014;cu.bevel_depth=.00035;cu.resolution_u=5;cu.bevel_resolution=0
    o=assign(B.data.objects.new(line,cu),ink);o.location=(-1.41+d/2+.0015,y,base+h*ht);o.rotation_euler=(pi/2,0,pi/2)
-  box(-1.407+d/2,y,base+h*.452,.002,.16,.003,ink,0)
+   B.context.view_layer.update()
+   if o.dimensions.y>w*.845:cu.size*=w*.845/o.dimensions.y
+   print('Text size',line,cu.size,flush=True)
+  box(-1.407+d/2,y,base+h*.539,.002,.16,.003,ink,0)
 group='Plants';pack=json.load(open(web/'plants.json'));parts={}
 def part(m):
  return parts.setdefault(m,([],[]))

@@ -19,3 +19,6 @@ body.plan main:before{display:none}
 #world canvas{max-width:100%}
 @media(max-width:370px){.brand{font-size:18px}header{padding:0 6px}nav{gap:0}nav button{width:34px}#modes button{padding:0 7px}}
 @media(min-width:781px) and (max-width:905px){header{padding:0 12px}.area{display:none}nav button{padding:0 10px}}
+@media(max-width:780px) and (min-height:581px){main.detail #views{top:68px;bottom:auto}main.detail #art{padding:100px 28px 152px 0;box-sizing:border-box}main.detail .tools{right:4px}}
+@media(max-height:580px){main.detail #views{left:8px;top:8px;bottom:auto;transform:none}main.detail #art{box-sizing:border-box;padding:45px 0 55px}}
+@media(min-width:781px) and (max-width:1150px){main.detail #views{top:24px;left:3vw;transform:none}}

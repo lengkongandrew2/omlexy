@@ -137,7 +137,7 @@ export async function start(el,S,D,notify){
  let b=document.createElement('span');b.style.left=u+'px';b.style.top=v+'px';b.textContent=t;marks.append(b);taken.push([u,v])}
  }
  function camera(){
- view=S.view;planz=1;ox=oy=0;let f=Math.max(1,1.29/ratio),[x,y,z,u,v,w]=[[7.35,3.20,5.42,0,.27,0],[0,10.6,.001,0,0,0],[0,2.55,9,0,.23,0],[.55,.86,.11,-1.41,.58,.08],[.55,.86,-1.32,-1.41,.58,-1.35]][view]
+ view=S.view;planz=1;ox=oy=0;let f=Math.max(1,(view>=3?.95:1.29)/ratio),[x,y,z,u,v,w]=[[7.35,3.20,5.42,0,.27,0],[0,10.6,.001,0,0,0],[0,2.55,9,0,.23,0],[.37,.77,.11,-1.41,.58,.08],[.37,.77,-1.32,-1.41,.58,-1.35]][view]
  ctl.target.set(u,v,w);cam.position.set(x,y,z).sub(ctl.target).multiplyScalar(f).add(ctl.target);ctl.update();dirty=true
  }
  function resize(){if(!el.clientWidth)return

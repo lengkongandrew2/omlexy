@@ -3,13 +3,13 @@ export function plan(c,W,H,S,k,ox,oy){
  let g=c.getContext('2d');g.fillStyle='#f3f6ef';g.fillRect(0,0,W,H)
  let u=Math.min((W-88)/4.9,(H-(W<780?265:195))/5.8)*k;u=Math.max(25,u)
  g.save();g.translate(W/2+ox,H/2-(W<780?44:10)+oy);g.scale(u,u)
- const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},txt=(s,x,y,col='#183c30')=>{g.fillStyle=col;g.font='500 '+Math.max(12/u,.13)+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)}
+ const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},txt=(s,x,y,col='#183c30')=>{g.fillStyle=col;g.font='500 '+Math.max(12/u,.13)+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,col==="white"?1.85:100)}
  function dim(x,y,n,t,r=0){g.save();g.translate(x,y);g.rotate(r);rect(-n/2,0,n,.01,'#416656');for(let a of [-1,1])rect(n/2*a,-.06,.01,.12,'#416656');txt(t,0,-.16);g.restore()}
  rect(-2,-2.5,4,5,'#a8bf89')
  for(let i=0;i<11;i++)rect(.84,-2.32+i*.43,.9,.416,'#dcdacb')
  rect(-1.6,.855,2.44,1.15,'#dddccc');txt('Area doa',-.45,1.24);txt('2,30 × 1,15 m',-.45,1.57)
  for(let j=0;j<4;j++)rect(-1.15,1.95+j*.087,1.4,.073,'#90613b')
- for(let [z,s] of [[-1.35,'Mama'],[.08,'Papa']]){
+ for(let [z,s] of [[-1.35,'Carolin Warouw'],[.08,'Jusop Pojoh']]){
  rect(-1.59,z-.5,2.4,1,['#717b78','#293236','#eeeae2'][S.i]);rect(-1.49,z-.4,2.2,.8,'#618153');rect(-1.5,z-.392,.16,.784,'#3c4843')
  for(let j=0;j<12;j++)for(let a of [-1,1]){g.fillStyle='#fffdf0';g.beginPath();g.arc(-1.22+j*.163,z+.318*a,.033,0,7);g.fill()}
  txt(s,-.34,z-.109,'white');txt('2,40 × 1 m',-.34,z+.115,'white')}

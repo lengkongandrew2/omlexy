@@ -16,7 +16,7 @@ while i<len(b):
 print(groups)
 assert i==len(b) and set(['Common','Gate','A','B','C','Plants','Ridges'])<=groups
 for a in 'ABC':
-    for k in '01':
+    for k in '01PM':
         jpg=(w/(a+k+'.jpg')).read_bytes()
         assert jpg.startswith(b'\xff\xd8') and jpg.endswith(b'\xff\xd9')
-print("Mesh data identical, indices valid, six JPEG files found.")
+print("Mesh data identical, indices valid, twelve JPEG files found.")

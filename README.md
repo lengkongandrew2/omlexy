@@ -1,14 +1,14 @@
 # Taman Kenangan · Omlexy
 
-## PRD revisi 2 · 28 Desember 2026
+## PRD revisi 3 · 28 Desember 2026
 
-Keluarga dapat membandingkan tiga pilihan nisan untuk Papa (1997) dan Mama (2026) di lahan 4 × 5 m. Dua makam sejajar sepanjang sisi 4 m, masing-masing sepanjang 2,40 m. Bagian tengah terbuka untuk tanah, daun dan bunga putih. Pagar rendah, gerbang, jalur dan bangku membentuk area kunjungan. Semua ukuran adalah usulan awal yang perlu dicocokkan dengan survei lokasi sebelum pekerjaan fisik.
+Keluarga dapat membandingkan tiga pilihan nisan untuk Jusop Pojoh (9 Februari 1925 – 29 Maret 1996) dan Carolin Warouw (17 September 1928 – 10 Desember 2026) di lahan 4 × 5 m. Dua makam sejajar sepanjang sisi 4 m, masing-masing sepanjang 2,40 m. Bagian tengah terbuka untuk tanah, daun dan bunga putih. Pagar rendah, gerbang, jalur dan bangku membentuk area kunjungan. Semua ukuran adalah usulan awal yang perlu dicocokkan dengan survei lokasi sebelum pekerjaan fisik.
 
 ### Kriteria penerimaan
 
 1. Buka 3D terlebih dahulu. Putar dan perbesar model, periksa kedua nama dari dekat, lalu cek ukuran di denah.
 2. Ganti model A, B dan C. Bandingkan batu abu-abu, hitam dan terang dengan posisi makam yang sama.
-3. Pilih taman rumput atau pegunungan. Enam kombinasi tersebut memiliki render Cycles masing-masing. Render memakai kamera presentasi dan pencahayaan siang tetap. Pilihan orbit, gerbang dan waktu di 3D tidak mengubah JPEG.
+3. Pilih taman rumput atau pegunungan. Tombol Papa dan Mama menampilkan detail tulisan di Model 3D maupun Render. Enam kombinasi tersebut memiliki render Cycles masing-masing. Render memakai kamera presentasi dan pencahayaan siang tetap. Pilihan orbit, gerbang dan waktu di 3D tidak mengubah JPEG.
 4. Periksa keterbacaan nama dan skala pada desktop serta ponsel sebelum persetujuan keluarga. Uji WebGL Unity pada perangkat sasaran masih diperlukan.
 
 ### Audit visual
@@ -28,6 +28,7 @@ Buka Blender/Garden.blend. Untuk membuat ulang dari awal, jalankan perintah beri
 ```sh
 blender -b -t 8 -P Blender/garden.py
 blender -b Blender/Garden.blend -t 8 -P Blender/render.py -- A0 A1 B0 B1 C0 C1
+blender -b Blender/Garden.blend -t 8 -P Blender/detail.py
 ```
 
 ## Unity WebGL

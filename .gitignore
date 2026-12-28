@@ -12,3 +12,6 @@ UserSettings/
 *.lic
 *.ulf
 .env
+Blender/cache/
+__pycache__/
+*.blend1

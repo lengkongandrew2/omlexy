@@ -1,6 +1,6 @@
 # Taman Kenangan · Omlexy
 
-## PRD revisi 3 · 28 Desember 2026
+## PRD revisi 4 · 28 Desember 2026
 
 Keluarga dapat membandingkan tiga pilihan nisan untuk Jusop Pojoh (9 Februari 1925 – 29 Maret 1996) dan Carolin Warouw (17 September 1928 – 10 Desember 2026) di lahan 4 × 5 m. Dua makam sejajar sepanjang sisi 4 m, masing-masing sepanjang 2,40 m. Bagian tengah terbuka untuk tanah, daun dan bunga putih. Pagar rendah, gerbang, jalur dan bangku membentuk area kunjungan. Semua ukuran adalah usulan awal yang perlu dicocokkan dengan survei lokasi sebelum pekerjaan fisik.
 
@@ -13,23 +13,20 @@ Keluarga dapat membandingkan tiga pilihan nisan untuk Jusop Pojoh (9 Februari 19
 
 ### Audit visual
 
-- Blender 4.3 menghasilkan profil nisan, huruf timbul, tepi batu, pagar, bangku dan vegetasi. Cycles menghitung pencahayaan enam gambar 1600 × 1000. Sedikit noise dapat terlihat pada bayangan dan rumput.
-- Three.js WebGL menggunakan material PBR, noise, normal dan roughness map, AO tekstur dan bayangan kontak, tanaman instanced, pencahayaan tepi daun, relief pegunungan, kabut pada punggung bukit, PCF soft shadow, ACES dan bloom. Transmisi daun adalah pendekatan visual. Tidak ada simulasi SSS penuh atau refleksi planar. Tidak ada air atau caustics.
-- Mode perangkat lunak menyederhanakan pencahayaan dan detail. Pengujian browser di lingkungan ini memakai mode tersebut. Kesetaraan warna dan performa GPU serta Unity belum terverifikasi.
+- Nisan, huruf timbul, pagar, bangku, jalur dan ukuran berasal dari model Blender yang sama seperti sebelumnya. verify.py membandingkannya dengan toleransi 1 mm.
+- Tekstur granit, granit hitam poles, batu terang, beton, andesit, kayu, tanah dan rumput dibuat prosedural dalam skala nyata, lengkap dengan peta normal dan kekasaran.
+- Rumpun bunga, semak, pakis, ilalang dan rumput adalah geometri daun demi daun. Panorama gunung, hutan dan awan dirender di Cycles.
+- Three.js WebGL 2 memakai cahaya langit dari peta cahaya, oklusi ambien dari Blender dan warna AgX. Saat kamera diam, puluhan sampel digabung untuk bayangan lembut dan tepi halus. Cahaya tembus daun adalah pendekatan visual. Tidak ada simulasi SSS penuh, refleksi planar, air atau caustics.
+- Dua belas render Cycles memakai model, kamera dan panorama yang sama, dengan penghilang noise OpenImageDenoise.
+- Mode perangkat lunak (tanpa WebGL 2) tetap memakai model dan tanaman lama yang lebih sederhana. Unity belum terverifikasi.
 
 ## Menjalankan web
 
-Dari folder ini jalankan `python -m http.server 8080 --directory Web` dan buka http://localhost:8080/. Jalankan `python verify.py` untuk memeriksa kesamaan mesh Unity dan web, indeks segitiga dan keberadaan enam JPEG.
+Dari folder ini jalankan `python -m http.server 8080 --directory Web` dan buka http://localhost:8080/. Jalankan `python verify.py` untuk memeriksa ukuran, indeks, nama, tanggal dan kelengkapan gambar.
 
 ## Blender
 
-Buka Blender/Garden.blend. Untuk membuat ulang dari awal, jalankan perintah berikut dari folder proyek. Simpan salinan perubahan manual terlebih dahulu karena generator menulis ulang model dan data mesh. Generator memakai Web/plants.json dan font Liberation Serif di Linux. Sesuaikan fontpath untuk sistem lain.
-
-```sh
-blender -b -t 8 -P Blender/garden.py
-blender -b Blender/Garden.blend -t 8 -P Blender/render.py -- A0 A1 B0 B1 C0 C1
-blender -b Blender/Garden.blend -t 8 -P Blender/detail.py
-```
+Buka Blender/Garden.blend (4.2 atau lebih baru). Urutan lengkap pembuatan tekstur, panorama, tanaman, ekspor dan render ada di CLAUDE.md. Blender/garden.py adalah generator awal yang menulis ulang model dari nol dan membutuhkan font Liberation Serif. Untuk perubahan tanaman, material atau cahaya pakai Blender/nature.py.
 
 ## Unity WebGL
 
@@ -37,12 +34,4 @@ Sumber proyek tersedia di Unity. Build belum dijalankan karena editor dan modul 
 
 ## GitHub
 
-Tujuan https://github.com/lengkongandrew2/omlexy. Jika repositori masih kosong, dari folder ini dengan akun yang memiliki akses tulis jalankan perintah berikut. Jika sudah ada commit di server, klon dahulu dan gabungkan perubahan tanpa force push.
-
-```sh
-git init -b main
-git add .
-git commit -m "Taman Kenangan — Blender, Unity and interactive web"
-git remote add origin https://github.com/lengkongandrew2/omlexy.git
-git push -u origin main
-```
+Sumber: https://github.com/lengkongandrew2/omlexy cabang main. Situs: https://lengkongandrew2.github.io/omlexy/ dari cabang gh-pages. Langkah rilis ada di CLAUDE.md.

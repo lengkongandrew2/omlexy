@@ -5,8 +5,8 @@ Gunakan bahasa Indonesia. Lanjutkan dari repositori ini. Pemilik memilih GitHub 
 ## Mulai di sini
 
 - [Situs keluarga](https://lengkongandrew2.github.io/omlexy/) dan [riwayat deployment](https://github.com/lengkongandrew2/omlexy/actions).
-- Cabang main menyimpan proyek. Versi awal yang dipublikasikan berasal dari main b0c7fcd, folder Web. GitHub Pages membaca root cabang gh-pages. Cabang ini berisi 38 file Web, .nojekyll dan version.json. Push ke main saja belum memperbarui situs.
-- Baca README.md untuk PRD, ukuran dan perintah Blender. Bagian inisialisasi repo lama sudah tidak diperlukan. Klon repo saat bekerja di mesin baru. Jangan memakai ZIP lama karena masih memuat tulisan sementara.
+- Cabang main menyimpan proyek. Versi awal yang dipublikasikan berasal dari main b0c7fcd, folder Web. GitHub Pages membaca root cabang gh-pages. Cabang ini berisi isi folder Web, .nojekyll dan version.json. Push ke main saja belum memperbarui situs.
+- Baca README.md untuk PRD, ukuran dan perintah Blender. Klon repo saat bekerja di mesin baru. Jangan memakai ZIP lama karena masih memuat tulisan sementara.
 - Jalankan dari root dengan Python 3.
 
 ```sh
@@ -30,17 +30,45 @@ Tahun 1996 menggantikan 1997. Nama adalah teks di geometri Blender. Sinkronkan p
 
 ## Peta proyek
 
-- Web/index.html, style.css, ui.js mengatur navigasi dan pilihan. Model 3D terbuka pertama. Render dan Denah adalah tampilan lain. Web/world.js menjalankan Three.js, Web/light.js menangani denah dan rasterisasi CPU. Gunakan Pengaturan untuk audit visual.
-- A Garden Granite, B Black Heritage, C Quiet Modern. Gambar JPEG bersufiks 0 untuk taman, 1 untuk pegunungan, P untuk Papa dan M untuk Mama. Enam render lingkungan dan enam detail dibuat dengan Cycles pada kamera tetap. Pergeseran orbit atau waktu di 3D tidak mengubah render. Tidak ada latar air.
-- Blender/Garden.blend dibuat dengan Blender 4.3.2. Blender/garden.py menulis ulang berkas itu dan kedua Garden.bytes. Simpan dahulu edit manual. Cek font Liberation Serif, Web/plants.json dan jalankan render.py serta detail.py sesuai README. Pastikan nama, tanggal dan spasi terbaca pada ketiga material.
-- Web/Garden.bytes dan Unity/Assets/Resources/Garden.bytes harus identik. verify.py mengecek mesh, indeks dan penanda JPEG. Uji ini tidak memeriksa ejaan, performa atau kualitas tampilan.
-- Web/engine.js saat ini memilih Three.js. Unity 2022.3.62f1 + WebGL Build Support belum dikompilasi atau diuji. Buka folder Unity, pilih WebGL, Garden → Create and open scene lalu Play. Garden → Build WebGL menulis Web/Player dan mengubah engine.js. Periksa player.js, Memorial.cs dan Stone.shader. Jangan mengganti versi publik sebelum uji build, MIME wasm, input sentuh, penggunaan memori dan fallback selesai.
+- Web/index.html, style.css, ui.js mengatur navigasi dan pilihan. Model 3D terbuka pertama. Render dan Denah adalah tampilan lain. Gunakan Pengaturan untuk audit visual.
+- Web/world.js memegang kamera, label ukuran, denah dan siklus gambar. Web/garden.js adalah renderer WebGL 2. Web/basic.js dan light.js adalah cadangan rasterisasi CPU serta denah.
+- Web/Taman.bin (TMN1, gzip, sekitar 2,5 MB) berisi model untuk WebGL: batu, pagar, tulisan dan tanaman instansi beserta warna dan oklusi per titik. Web/Garden.bytes (OML1) tetap dipakai Unity dan cadangan CPU, dan tidak diunduh browser dengan WebGL 2.
+- Web/tex berisi tekstur batu dan tanaman, ground.jpg (oklusi tanah), strip panorama dan env_*.bin (peta cahaya RGBE). Berkas berakhiran _s untuk ponsel. Semua dibuat oleh skrip di repo ini, tanpa aset pihak lain.
+- A Garden Granite, B Black Heritage, C Quiet Modern. Gambar JPEG bersufiks 0 untuk taman, 1 untuk pegunungan, P untuk Papa dan M untuk Mama. Dibuat dengan Cycles pada kamera tetap. Pergeseran orbit atau waktu di 3D tidak mengubah render. Tidak ada latar air.
+- Web/engine.js saat ini memilih Three.js. Proyek Unity belum dikompilasi atau diuji dan masih memakai tanaman lama dari Garden.bytes. Buka folder Unity, pilih WebGL, Garden → Create and open scene lalu Play. Garden → Build WebGL menulis Web/Player dan mengubah engine.js. Jangan mengganti versi publik sebelum uji build, MIME wasm, input sentuh, memori dan fallback selesai.
+
+## Urutan pembuatan aset
+
+Blender/Garden.blend adalah sumber nisan, tulisan, pagar, jalur dan bangku. Font Liberation Serif tertanam di berkas itu. **Jangan menjalankan Blender/garden.py tanpa font tersebut**, karena skrip itu menulis ulang berkas dari nol dan bentuk huruf akan berubah. nature.py hanya mengganti tanaman, material dan cahaya, dan aman dijalankan ulang.
+
+```sh
+python Blender/textures.py                                     # tekstur, perlu numpy dan pillow
+blender -b --factory-startup -P Blender/panorama.py -- env day # lalu env evening
+blender -b --factory-startup -P Blender/panorama.py -- mountain day 8192 24   # juga garden/mountain x day/evening
+blender -b --factory-startup -P Blender/pack.py                # strip dan peta cahaya ke Web/tex
+blender -b --factory-startup Blender/Garden.blend -P Blender/nature.py        # simpan .blend, Taman.bin, ground.jpg
+blender -b --factory-startup Blender/Garden.blend -P Blender/render.py -- A0 A1 B0 B1 C0 C1
+blender -b --factory-startup Blender/Garden.blend -P Blender/detail.py
+python Blender/thumbs.py
+python verify.py
+```
+
+- OMLEXY_THREADS membatasi jumlah thread. Hasil sementara ada di Blender/cache yang tidak masuk Git.
+- verify.py membandingkan batas ukuran tiap bagian dan bidang tulisan di Taman.bin dengan model asli (toleransi 1 mm), indeks, nama serta tanggal di ui.js dan kelengkapan gambar. Ejaan pada geometri tetap harus dilihat langsung.
+- Nilai matahari, skala strip dan kamera utama ada di Blender/shared.py, Blender/nature.py, Web/garden.js dan Web/world.js. Ubah bersama agar model dan panorama tetap menyatu.
+
+## Cara kerja renderer
+
+- Selama kamera bergerak: satu frame dengan MSAA, bayangan matahari dan oklusi yang sudah dihitung. Resolusi turun otomatis bila perangkat lambat.
+- Setelah diam: sampai 64 sampel (40 di ponsel) digabung. Tiap sampel menggeser piksel, posisi matahari pada cakramnya, dan satu arah cahaya langit dengan bayangan sendiri. Hasilnya bayangan lembut dan oklusi langit yang nyata, lalu proses berhenti.
+- Batu memakai proyeksi sumbu dominan dalam meter, sehingga ukuran butir sama di semua bidang. Tepi padang melebur ke panorama menurut arah pandang.
+- Jangan mengklaim SSS fisik penuh atau refleksi planar. Daun memakai pendekatan cahaya tembus.
 
 ## Prioritas berikutnya
 
-1. Uji di Chrome desktop dengan WebGL2 dan ponsel nyata. Coba 3 model × 2 latar, orbit, zoom, gerbang, nama, ukuran, denah dan simpan gambar. Periksa juga mode CPU. Uji logika 54 kombinasi sudah dilakukan terpisah. Uji perangkat fisik masih terbuka.
-2. Optimalkan muatan mesh sekitar 11 MB dan waktu respons perangkat lemah. Pertahankan cahaya natural, kontras huruf, warna segar, dedaunan dan bayangan lembut. Perbaiki noise Cycles tanpa menghilangkan detail batu. Jangan mengklaim SSS fisik penuh atau refleksi planar.
-3. Lanjutkan validasi Unity di cabang pengembangan. Bandingkan skala dan kamera dengan versi Three.js. Jaga agar rilis publik tetap bisa dibuka selama pengujian.
+1. Uji di ponsel nyata: 3 model × 2 latar, orbit, zoom, gerbang, nama, ukuran, denah dan simpan gambar. Periksa juga mode CPU.
+2. Minta pendapat keluarga tentang keterbacaan nama, warna batu dan suasana sebelum menyempurnakan lebih jauh.
+3. Lanjutkan validasi Unity di cabang pengembangan. Jaga agar rilis publik tetap bisa dibuka selama pengujian.
 
 ## Rilis dari main yang sudah diuji dan di-push
 

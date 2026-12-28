@@ -75,7 +75,7 @@ export function software(canvas,scene,cam,S){
  for(let k=0;k<3;k++)img.data[j*4+k]+=delta}
  bc.putImageData(img,0,0)
  const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,S.env?'#b2d5ea':'#dae5de');grad.addColorStop(.4,S.env?'#d7e7e1':'#e7eee8');grad.addColorStop(1,S.env?'#8b9f71':'#d4dfd9');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H)
- let line=H*(.5-(cam.position.y-.27)/cam.position.distanceTo(new V(0,.27,0))*1.45)
+ cam.getWorldDirection(p);let line=p.y<-.98?0:H*(.5+.5*p.y/Math.hypot(p.x,p.z)/Math.tan(cam.fov*Math.PI/360))
  let grass=ctx.createLinearGradient(0,0,0,H);grass.addColorStop(0,'#99b37b');grass.addColorStop(1,'#739841')
  ctx.fillStyle=grass;ctx.fillRect(0,line,W,H-line)
  ctx.drawImage(buf,0,0,W,H)

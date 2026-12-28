@@ -14,7 +14,7 @@ function transform(){let w=art.clientWidth,h=art.clientHeight;x=Math.max(-w*(zoo
 function sync(){
  let {i,mode}=state;
  all('[data-land]').forEach(b=>{b.classList.toggle('active',+b.dataset.land===+state.env);b.setAttribute('aria-pressed',b.classList.contains('active'))})
- images.forEach((v,j)=>{images[j]='ABC'[j]+Number(state.env)+'.jpg';let t=all('#options img')[j];if(t.getAttribute('src')!==images[j])t.src=images[j]})
+ images.forEach((v,j)=>{images[j]='ABC'[j]+Number(state.env)+'.jpg';let t=all('#options img')[j],m=images[j].replace('.','_t.');if(t.getAttribute('src')!==m)t.src=m})
  const person=mode===2?null:inscriptions[state.view]
  stage.classList.toggle('detail',mode===0&&!!person)
  $('#land').hidden=mode===2||!!(mode===0&&person)
@@ -22,7 +22,7 @@ function sync(){
  art.alt=person?'Nisan '+person[0]+'. Born '+person[1]+'. Passed away '+person[2]:'Render Blender taman keluarga dengan dua nisan dan bunga putih'
  all('[data-v]').forEach(b=>b.hidden=mode===0&&[1,2].includes(+b.dataset.v))
 
- art.src=src;stage.style.setProperty('--art','url('+src+')');$('h1').textContent=names[i];$('#descr').textContent=mode===2?'Denah konsep · 4 × 5 m':mode===0?'Blender Cycles · Kamera utama':desc[i]
+ if(mode===0&&art.getAttribute('src')!==src){art.src=src;stage.style.setProperty('--art','url('+src+')')}$('h1').textContent=names[i];$('#descr').textContent=mode===2?'Denah konsep · 4 × 5 m':mode===0?'Blender Cycles · Kamera utama':desc[i]
  if(person){
    $('h1').textContent=person[0]
    $('#descr').textContent=person[1]+' – '+person[2]
@@ -35,7 +35,7 @@ async function mode(m){
  if(!m&&state.view<3)state.view=0;state.mode=m;sync()
  if(m&&!app){try{notify('Menyiapkan model…');busy??=window.unityGarden?unity(world,state).catch(()=>start(world,state,dims,notify)):start(world,state,dims,notify);app=await busy;if(panel)show(panel);$('#notice').hidden=true;sync()}catch(e){console.error(e);state.mode=0;sync();busy=null;notify('Model gagal dimuat. Coba lagi setelah memuat ulang halaman.')}}
 }
-$('#options').innerHTML=names.map((n,i)=>'<button title="'+n+'" aria-label="'+n+'" data-i="'+i+'"><img alt="" src="'+images[i]+'"></button>').join('')
+$('#options').innerHTML=names.map((n,i)=>'<button title="'+n+'" aria-label="'+n+'" data-i="'+i+'"><img alt="" src="'+images[i].replace('.','_t.')+'"></button>').join('')
 $('#views').innerHTML=['Perspektif','Atas','Depan','Papa','Mama'].map((n,i)=>'<button data-v="'+i+'">'+n+'</button>').join('')
 all('[data-v]').forEach(b=>b.onclick=()=>{state.view=+b.dataset.v;zoom=1;x=y=0;transform();app?.camera();sync()})
 all('[data-land]').forEach(b=>b.onclick=()=>{state.env=!!+b.dataset.land;sync()})
@@ -60,7 +60,7 @@ function show(name){
  const link='<button class=green id=go>Buka model 3D</button>'
  $('#content').innerHTML=name==='Ukuran konsep'?'<h3>'+names[i]+'</h3>'+[['Lahan','4 × 5 m'],['Dua bedengan','240 × 100 cm per makam'],['Nisan (L × T × tebal)',d.slice(0,3).join(' × ')+' cm'],['Tinggi kerb',d[3]+' cm'],['Jarak antarmakam','43 cm'],['Jalur dan pintu','90 cm'],['Tinggi pagar','72 cm'],['Area doa','230 × 115 cm'],['Bangku','140 × 34 cm']].map(v=>'<article>'+v[0]+'<b>'+v[1]+'</b></article>').join('')+toggle('measure','Label ukuran di model 3D')+'<p>Ukuran nisan tidak termasuk dudukan. Posisi kedua makam dan batas kavling menunggu pengukuran lokasi serta persetujuan keluarga. Gunakan denah untuk memeriksa tata letak.</p><button id=plan class=green>Lihat denah</button>':
  '<h3>Model 3D</h3>'+(state.mode!==1?'<p>Pengaturan berlaku untuk tampilan interaktif. Render memakai kamera tetap, pintu tertutup dan cahaya siang.</p>'+link:'')+toggle('gate','Buka pintu')+toggle('evening','Cahaya sore')+toggle('measure','Ukuran')+(app?.gpu?toggle('bloom',app.unity?'Sorotan material':'Bloom'):'')+
- '<h3>Audit visual</h3><p>'+(app?.unity?'Unity WebGL · Shader Standard dengan variasi warna, kilap, oklusi lokal, kabut jarak dan bayangan lembut.':app?.gpu?'Three.js WebGL 2 · Peta normal, kekasaran, AO mikro, dedaunan tembus cahaya teraproksimasi, PCF Soft, ACES dan koreksi warna.':'Three.js ringan · Rasterisasi CPU, warna material, tekstur bintik dan proyeksi bayangan sederhana. WebGL 2 dibutuhkan untuk efek GPU.')+'</p><h3>Render Blender</h3><p>Enam tampilan taman dan enam detail nisan dari Cycles menggunakan geometri model yang sama. Pencahayaan tidak langsung, tekstur batu, hamburan cahaya daun dan rumput detail dihitung di Blender. Perubahan sudut pandang dan waktu di model interaktif tidak mengubah gambar ini.</p><h3>Tanaman</h3><p>Daun berasal dari plant_pack.fbx. Bunga putih dan tanaman tepi dibentuk secara prosedural.</p>'
+ '<h3>Audit visual</h3><p>'+(app?.unity?'Unity WebGL · Shader Standard dengan variasi warna, kilap, oklusi lokal, kabut jarak dan bayangan lembut.':app?.gpu?'Three.js WebGL 2 · Tekstur batu, kayu, tanah dan rumput dengan peta normal serta kekasaran, oklusi ambien dari Blender dan warna AgX. Saat kamera diam, puluhan arah cahaya digabung sehingga bayangan makin lembut dan tepi makin halus. Panorama pegunungan dan taman dirender di Blender Cycles.':'Three.js ringan · Rasterisasi CPU, warna material, tekstur bintik dan proyeksi bayangan sederhana. WebGL 2 dibutuhkan untuk efek GPU.')+'</p><h3>Render Blender</h3><p>Enam tampilan taman dan enam detail nisan dari Cycles menggunakan geometri model yang sama. Pencahayaan tidak langsung, tekstur batu, cahaya tembus daun dan rumput detail dihitung di Blender. Perubahan sudut pandang dan waktu di model interaktif tidak mengubah gambar ini.</p><h3>Tanaman</h3><p>Rumpun bunga putih, semak, pakis dan rumput dibentuk secara prosedural di Blender. Jenis tanaman sebenarnya mengikuti pilihan keluarga dan kondisi lokasi.</p>'
  if($('#go'))on('#go',()=>{hide();mode(1)})
  if($('#plan'))on('#plan',()=>{hide();mode(2)})
  all('[data-k]').forEach(b=>b.onchange=async()=>{state[b.dataset.k]=b.checked;await mode(1);if(panel)show(panel)})
